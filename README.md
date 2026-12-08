@@ -7,7 +7,7 @@ and the way both move.
 ![The tab bar over a page](docs/bar-light.png)
 
 ```ts
-import { createTabBar } from '@scope/liquid-glass';
+import { createTabBar } from '@dmkozloff/liquid-glass';
 
 createTabBar(document.querySelector('nav')!, {
 	tabs: [
@@ -44,13 +44,13 @@ and it settles on the nearest tab.
 ## Use it
 
 ```bash
-npm install @scope/liquid-glass
+npm install @dmkozloff/liquid-glass
 ```
 
 ### Any page
 
 ```ts
-import { createTabBar } from '@scope/liquid-glass';
+import { createTabBar } from '@dmkozloff/liquid-glass';
 
 const bar = createTabBar(element, { tabs, selected: 0, onSelect });
 
@@ -63,7 +63,7 @@ bar.destroy(); // the element is as it was
 
 ```svelte
 <script lang="ts">
-	import { TabBar } from '@scope/liquid-glass/svelte';
+	import { TabBar } from '@dmkozloff/liquid-glass/svelte';
 
 	let selected = $state(0);
 </script>
@@ -75,7 +75,7 @@ bar.destroy(); // the element is as it was
 
 ```tsx
 import { useState } from 'react';
-import { TabBar } from '@scope/liquid-glass/react';
+import { TabBar } from '@dmkozloff/liquid-glass/react';
 
 export function Tabs() {
 	const [selected, setSelected] = useState(0);
@@ -177,7 +177,7 @@ what lies under it from the DOM, frosts it and bends it in a shader. The
 tabs' links stay in the page, their names unseen over the canvas. Touches go to the
 engine, which steps exact springs and draws one frame at a time.
 
-`@scope/liquid-glass/core` is what the next pieces of glass will be made of: the
+`@dmkozloff/liquid-glass/core` is what the next pieces of glass will be made of: the
 page's copy, the WebGL surface, frosting, Apple's shapes, the springs.
 
 ## Limits
@@ -197,7 +197,7 @@ page's copy, the WebGL surface, frosting, Apple's shapes, the springs.
 - The worker is loaded with `new URL('./worker.js', import.meta.url)`, which
   Vite, webpack 5 and Parcel understand. Where it cannot be started the bar
   draws on the page.
-- `@scope/liquid-glass/core` is what the bar is built from, and may change in any
+- `@dmkozloff/liquid-glass/core` is what the bar is built from, and may change in any
   release before 1.0.
 
 ## Develop

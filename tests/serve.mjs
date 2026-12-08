@@ -1,6 +1,7 @@
 // Serves the tests' pages with Vite (which turns their TypeScript into
 // script on the way) and opens Chrome on them, at an iPhone 17 Pro's size.
 import { createReadStream, existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createServer } from 'vite';
@@ -60,8 +61,12 @@ function address(file) {
  * plugins and aliases can be given, for pages that need them.
  */
 export async function serve({ plugins = [], alias = {} } = {}) {
+	// Each test file is a process of its own with a server of its own: they
+	// run side by side, and must not share the folder Vite bundles React into.
+	const cacheDir = path.join(root, 'node_modules/.vite', `tests-${process.pid}`);
 	const server = await createServer({
 		root,
+		cacheDir,
 		configFile: false,
 		logLevel: 'error',
 		server: { port: 0, host: '127.0.0.1', strictPort: false },
@@ -74,7 +79,11 @@ export async function serve({ plugins = [], alias = {} } = {}) {
 	await server.listen();
 	const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
 	const page = (file) => origin + address(file instanceof URL ? fileURLToPath(file) : file);
-	return { base: page(path.join(here, 'harness.html')), page, close: () => server.close() };
+	const close = async () => {
+		await server.close();
+		await rm(cacheDir, { recursive: true, force: true });
+	};
+	return { base: page(path.join(here, 'harness.html')), page, close };
 }
 
 /** Chrome, drawing with the graphics card when `gpu` (the benchmarks), else in software (the same pixels everywhere). */

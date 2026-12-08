@@ -1,5 +1,5 @@
 {
-	"name": "@scope/liquid-glass",
+	"name": "@dmkozloff/liquid-glass",
 	"version": "0.1.0",
 	"description": "Apple's Liquid Glass for the web, measured against the real thing: the iOS 26 tab bar, for any page, Svelte and React.",
 	"keywords": [
