@@ -1,0 +1,106 @@
+[
+	{
+		"name": "held-dark-black",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-c-3264c8",
+		"bg": "c-3264c8",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-c-c86432",
+		"bg": "c-c86432",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-checker",
+		"bg": "checker",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-g128-t3",
+		"bg": "g128",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 308.25,
+		"box": [762, 0, 1242, 330]
+	},
+	{
+		"name": "held-dark-g128",
+		"bg": "g128",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-hlines",
+		"bg": "hlines",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-vlines",
+		"bg": "vlines",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-dark-white",
+		"bg": "white",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-light-black",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "light",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-light-checker",
+		"bg": "checker",
+		"tab": 0,
+		"scheme": "light",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-light-g128",
+		"bg": "g128",
+		"tab": 0,
+		"scheme": "light",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	},
+	{
+		"name": "held-light-white",
+		"bg": "white",
+		"tab": 0,
+		"scheme": "light",
+		"hold": 137.25,
+		"box": [229, 0, 709, 330]
+	}
+]

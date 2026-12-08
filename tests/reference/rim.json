@@ -1,0 +1,101 @@
+[
+	{
+		"name": "rim-line-105",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 84.45,
+		"box": [425, 90, 482, 198]
+	},
+	{
+		"name": "rim-line-107",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 86.45,
+		"box": [431, 90, 488, 198]
+	},
+	{
+		"name": "rim-line-109",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 88.45,
+		"box": [437, 90, 494, 198]
+	},
+	{
+		"name": "rim-line-111",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 90.45,
+		"box": [444, 90, 501, 198]
+	},
+	{
+		"name": "rim-line-113",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 92.45,
+		"box": [450, 90, 507, 198]
+	},
+	{
+		"name": "rim-line-115",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 94.45,
+		"box": [456, 90, 513, 198]
+	},
+	{
+		"name": "rim-line-117",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 96.45,
+		"box": [463, 90, 520, 198]
+	},
+	{
+		"name": "rim-line-119",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 98.45,
+		"box": [469, 90, 526, 198]
+	},
+	{
+		"name": "rim-line-121",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"mark": "line",
+		"tint": "ffffff",
+		"hold": 51.5,
+		"drag": 100.45,
+		"box": [475, 90, 532, 198]
+	}
+]

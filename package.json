@@ -1,0 +1,96 @@
+{
+	"name": "@scope/liquid-glass",
+	"version": "0.1.0",
+	"description": "Apple's Liquid Glass for the web, measured against the real thing: the iOS 26 tab bar, for any page, Svelte and React.",
+	"keywords": [
+		"liquid-glass",
+		"liquid glass",
+		"ios 26",
+		"tab bar",
+		"tabbar",
+		"glass",
+		"webgl",
+		"svelte",
+		"react",
+		"vanilla"
+	],
+	"license": "MIT",
+	"author": "Dimitry Kozlov",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Dm-code-prog/liquid-glass.git"
+	},
+	"homepage": "https://github.com/Dm-code-prog/liquid-glass#readme",
+	"bugs": "https://github.com/Dm-code-prog/liquid-glass/issues",
+	"type": "module",
+	"sideEffects": false,
+	"types": "./dist/index.d.ts",
+	"svelte": "./dist/svelte/index.js",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./svelte": {
+			"types": "./dist/svelte/index.d.ts",
+			"svelte": "./dist/svelte/index.js",
+			"default": "./dist/svelte/index.js"
+		},
+		"./react": {
+			"types": "./dist/react/index.d.ts",
+			"default": "./dist/react/index.js"
+		},
+		"./core": {
+			"types": "./dist/core/index.d.ts",
+			"default": "./dist/core/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"prepack": "node scripts/build.mjs",
+		"format": "prettier --write .",
+		"lint": "prettier --check . && eslint .",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "node --test tests/*.test.ts tests/*.test.mjs",
+		"test:unit": "node --test tests/*.test.ts",
+		"bench": "node tests/bench.mjs",
+		"pictures": "node tests/pictures.mjs"
+	},
+	"peerDependencies": {
+		"react": ">=18",
+		"svelte": ">=5.16"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		},
+		"svelte": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^24.0.0",
+		"@types/react": "^19.0.0",
+		"@types/react-dom": "^19.0.0",
+		"eslint": "^10.15.0",
+		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-svelte": "^3.24.1",
+		"globals": "^17.14.0",
+		"playwright-core": "^1.65.1",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.1.1",
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.72.2",
+		"vite": "^8.3.8"
+	},
+	"packageManager": "pnpm@11.1.2"
+}

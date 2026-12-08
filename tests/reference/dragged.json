@@ -1,0 +1,38 @@
+[
+	{
+		"name": "dragged-dark-a",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 51.75,
+		"drag": 104,
+		"box": [195, 0, 555, 330]
+	},
+	{
+		"name": "dragged-dark-b",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"hold": 51.75,
+		"drag": 80,
+		"box": [123, 0, 483, 330]
+	},
+	{
+		"name": "dragged-dark-c",
+		"bg": "black",
+		"tab": 1,
+		"scheme": "dark",
+		"hold": 137.25,
+		"drag": 180,
+		"box": [423, 0, 783, 330]
+	},
+	{
+		"name": "dragged-dark-d",
+		"bg": "black",
+		"tab": 3,
+		"scheme": "dark",
+		"hold": 308.25,
+		"drag": 276,
+		"box": [711, 0, 1071, 330]
+	}
+]

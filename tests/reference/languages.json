@@ -1,0 +1,86 @@
+[
+	{
+		"name": "fr-dark-black-tab0",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "fr-dark-black-tab1",
+		"bg": "black",
+		"tab": 1,
+		"scheme": "dark",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "fr-dark-black-tab2",
+		"bg": "black",
+		"tab": 2,
+		"scheme": "dark",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "fr-dark-black-tab3",
+		"bg": "black",
+		"tab": 3,
+		"scheme": "dark",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "fr-light-white-tab1",
+		"bg": "white",
+		"tab": 1,
+		"scheme": "light",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "ru-dark-black-tab0",
+		"bg": "black",
+		"tab": 0,
+		"scheme": "dark",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	},
+	{
+		"name": "ru-dark-black-tab1",
+		"bg": "black",
+		"tab": 1,
+		"scheme": "dark",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	},
+	{
+		"name": "ru-dark-black-tab2",
+		"bg": "black",
+		"tab": 2,
+		"scheme": "dark",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	},
+	{
+		"name": "ru-dark-black-tab3",
+		"bg": "black",
+		"tab": 3,
+		"scheme": "dark",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	},
+	{
+		"name": "ru-light-white-tab1",
+		"bg": "white",
+		"tab": 1,
+		"scheme": "light",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	},
+	{
+		"name": "fr-dark-checker-tab2",
+		"bg": "checker",
+		"tab": 2,
+		"scheme": "dark",
+		"names": "Passeport|Tâches du jour|Objectifs|Réglages"
+	},
+	{
+		"name": "ru-dark-checker-tab3",
+		"bg": "checker",
+		"tab": 3,
+		"scheme": "dark",
+		"names": "Паспорт|Задачи на день|Цели|Настройки"
+	}
+]
