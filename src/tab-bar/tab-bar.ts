@@ -44,6 +44,11 @@ export type TabBarOptions = {
 	 */
 	scheme?: Scheme;
 	/**
+	 * How far the bar is from the screen's foot: a number of points, or any CSS length
+	 * (`'2rem'`). Apple's 21 points, when not given.
+	 */
+	bottom?: number | string;
+	/**
 	 * What lies under the bar, for the glass to bend: an element, several, or a function that
 	 * finds them. When not given, the whole page: on a large page, name the part under the bar.
 	 */
@@ -88,6 +93,17 @@ const choices = new WeakMap<TabBar, (index: number) => void>();
  * @internal
  */
 export const onChoice = (bar: TabBar, told: (index: number) => void) => choices.set(bar, told);
+
+/**
+ * `bottom` as CSS: nothing, when it is not a length.
+ * @internal
+ */
+export function gapOf(bottom: TabBarOptions['bottom']) {
+	if (typeof bottom === 'number') return Number.isFinite(bottom) ? `${bottom}px` : undefined;
+	if (!bottom) return undefined;
+	// No `CSS` where a page is rendered on a server.
+	return typeof CSS === 'undefined' || CSS.supports('bottom', bottom) ? bottom : undefined;
+}
 
 const iconOf = (tab: Tab): Icon => (typeof tab.icon === 'string' ? { src: tab.icon } : tab.icon);
 
@@ -239,9 +255,19 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 
 	const turned = () => glass.setLook(scheme(), tint());
 
+	const styled = host.hasAttribute('style');
+	function seat() {
+		const gap = gapOf(current.bottom);
+		if (gap) host.style.setProperty('--liquid-glass-bottom', gap);
+		else if (host.style.getPropertyValue('--liquid-glass-bottom')) {
+			host.style.removeProperty('--liquid-glass-bottom');
+		}
+	}
+
 	// A component of this package writes the class itself: then it is not this bar's to take away.
 	const classed = host.classList.contains('liquid-glass-tab-bar');
 	host.classList.add('liquid-glass-tab-bar');
+	seat();
 	render();
 	placed = real(current.position, selected);
 	const glass = createGlass({
@@ -277,6 +303,11 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 			}
 			if (current.tint !== before.tint || current.scheme !== before.scheme) turned();
 			if (current.backdrop !== before.backdrop) glass.watch();
+			if (current.bottom !== before.bottom) {
+				seat();
+				// The bar's own style is not the page's: the glass does not see it change.
+				glass.repaint();
+			}
 			follow();
 		},
 		refresh: () => glass.repaint(),
@@ -291,6 +322,8 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 			links.forEach((link) => link.remove());
 			links = [];
 			if (!classed) host.classList.remove('liquid-glass-tab-bar');
+			host.style.removeProperty('--liquid-glass-bottom');
+			if (!styled && host.getAttribute('style') === '') host.removeAttribute('style');
 		}
 	};
 	glasses.set(bar, glass);

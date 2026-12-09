@@ -10,6 +10,7 @@ const set: {
 	selected?: (index: number) => void;
 	names?: (names: string[]) => void;
 	look?: (look: string) => void;
+	gap?: (gap: number | undefined) => void;
 } = {};
 
 function App() {
@@ -19,8 +20,12 @@ function App() {
 	set.selected = setIndex;
 	set.names = setNames;
 	set.look = setLook;
+	const [gap, setGap] = useState<number>();
+	set.gap = setGap;
 	return createElement(TabBar, {
 		className: look,
+		style: { opacity: look === 'mine' ? 1 : 0.99 },
+		bottom: gap,
 		'aria-label': 'Sections',
 		tabs: tabsOf(names),
 		selected: index,
@@ -41,6 +46,7 @@ Object.assign(window, {
 	select: (index: number) => flushSync(() => set.selected!(index)),
 	rename: (names: string[]) => flushSync(() => set.names!(names)),
 	restyle: (look: string) => flushSync(() => set.look!(look)),
+	lift: (gap?: number) => flushSync(() => set.gap!(gap)),
 	remove: () => flushSync(() => root.unmount())
 });
 ready();

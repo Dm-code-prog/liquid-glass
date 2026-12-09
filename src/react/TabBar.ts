@@ -27,6 +27,7 @@ export const TabBar = forwardRef<TabBarHandle, TabBarProps>(function TabBar(
 		position,
 		tint,
 		scheme,
+		bottom,
 		backdrop,
 		worker,
 		className,
@@ -43,6 +44,7 @@ export const TabBar = forwardRef<TabBarHandle, TabBarProps>(function TabBar(
 		position,
 		tint,
 		scheme,
+		bottom,
 		backdrop,
 		worker
 	};

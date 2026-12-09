@@ -13,7 +13,8 @@ export const STYLE = `
    iPhone that is 13 into the strip the screen keeps for the home bar. */
 :where(.liquid-glass-tab-bar) {
 	position: fixed;
-	inset: auto ${margin}px max(${margin}px, env(safe-area-inset-bottom) - 13px);
+	inset: auto ${margin}px
+		var(--liquid-glass-bottom, max(${margin}px, env(safe-area-inset-bottom) - 13px));
 	max-width: 26rem;
 	margin: 0 auto;
 }

@@ -94,6 +94,7 @@ rendered on a server has an empty `<nav>` until then.
 | `position`   | For pages that slide under a finger: where the slide is, in tabs (`1.5` is half way from the second to the third). |
 | `tint`       | The selected tab's colour. Any CSS colour, `var(--accent)` too. Apple's blue when not given.                       |
 | `scheme`     | `'light'`, `'dark'` or `'auto'` (the device's). The glass still turns dark over a dark page, as Apple's does.      |
+| `bottom`     | How far the bar is from the screen's foot: points, or any CSS length. Apple's 21 points when not given.            |
 | `backdrop`   | What lies under the bar: an element, several, or a function that finds them. The whole page when not given.        |
 | `worker`     | `false` draws on the page instead of in a worker. Read once, when the bar is made.                                 |
 
@@ -118,15 +119,14 @@ with CORS headers.
 ### Where the bar is
 
 The bar puts itself where Apple's is, 21 points from the screen's sides and
-foot. Those rules weigh nothing, so any rule of yours wins. Its height is
-Apple's 62 points, and is not yours to change.
+foot. `bottom` moves it up or down: a number of points, or any CSS length.
 
-```css
-nav.liquid-glass-tab-bar {
-	bottom: 2rem;
-	max-width: 20rem;
-}
+```tsx
+<TabBar tabs={tabs} bottom={32} />
+<TabBar tabs={tabs} bottom="2rem" />
 ```
+
+Its height is Apple's 62 points, and is not yours to change.
 
 ## How close it is
 

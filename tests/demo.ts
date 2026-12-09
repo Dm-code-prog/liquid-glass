@@ -8,6 +8,7 @@
  *   ?scheme=dark|light
  *   ?page=feed        a page of an app under the bar, scrolled `?scroll=` points
  *   ?photos=a.jpg|b   the page is a gallery of these, from `tests/photos/`
+ *   ?bottom=<points>  how far the bar is from the screen's foot
  *   ?tall=1           the page's `html` and `body` only as tall as the screen
  *   ?foreign=<url>    a picture from another site under the bar
  *   ?follow=1         without `onSelect`: the bar follows its tabs' links
@@ -84,6 +85,7 @@ const bar = createTabBar(document.querySelector('nav')!, {
 	tabs,
 	selected: Number(query.get('tab') ?? 0),
 	scheme,
+	...(query.has('bottom') ? { bottom: Number(query.get('bottom')) } : {}),
 	...(query.has('follow') ? {} : { onSelect: (index: number) => selected.push(index) }),
 	onReselect: (index) => reselected.push(index),
 	worker: query.get('worker') !== '0'

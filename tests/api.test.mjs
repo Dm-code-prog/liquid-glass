@@ -33,6 +33,27 @@ const tabsOf = (page) =>
 	);
 const chosen = (page) => page.evaluate(() => [window.selected, window.reselected]);
 
+/** The mean difference of two pictures, of 255. */
+const apartOf = (page, first, second) =>
+	page.evaluate(
+		async (pictures) => {
+			const [a, b] = await Promise.all(
+				pictures.map(async (bytes) => {
+					const bitmap = await createImageBitmap(
+						new Blob([new Uint8Array(bytes)], { type: 'image/png' })
+					);
+					const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+					ctx.drawImage(bitmap, 0, 0);
+					return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+				})
+			);
+			let sum = 0;
+			for (let p = 0; p < a.length; p++) sum += Math.abs(a[p] - b[p]);
+			return sum / a.length;
+		},
+		[[...first], [...second]]
+	);
+
 test('the bar is where Apple’s is, and its tabs are links with the selected one marked', async () => {
 	const { page, context, errors } = await open(browser, demo, { tab: 1 });
 	assert.deepEqual(
@@ -200,25 +221,7 @@ test('a page whose `html` is only as tall as the screen is copied all the same w
 	};
 	const tall = await shot({ tall: 1 });
 	const grown = await shot({});
-	// The mean difference of the two pictures, of 255.
-	const apart = await grown.page.evaluate(
-		async (pictures) => {
-			const [a, b] = await Promise.all(
-				pictures.map(async (bytes) => {
-					const bitmap = await createImageBitmap(
-						new Blob([new Uint8Array(bytes)], { type: 'image/png' })
-					);
-					const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
-					ctx.drawImage(bitmap, 0, 0);
-					return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-				})
-			);
-			let sum = 0;
-			for (let p = 0; p < a.length; p++) sum += Math.abs(a[p] - b[p]);
-			return sum / a.length;
-		},
-		[[...tall.bytes], [...grown.bytes]]
-	);
+	const apart = await apartOf(grown.page, tall.bytes, grown.bytes);
 	assert.ok(apart < 1, `${apart}`);
 	await tall.context.close();
 	await grown.context.close();
@@ -284,6 +287,40 @@ test('options changed after the bar is made: the same bar shows them', async () 
 	]);
 	assert.deepEqual(errors, []);
 	await context.close();
+});
+
+test('`bottom` is how far the bar is from the screen’s foot, given at first or later', async () => {
+	const top = (page) =>
+		page.evaluate(() => document.querySelector('nav').getBoundingClientRect().top);
+	const shot = (page) =>
+		page.screenshot({ clip: { x: 0, y: 874 - 100 - 62 - 20, width: 402, height: 110 } });
+	// Scrolled to where the page is as light under the bar in both places: the glass keeps its tone.
+	const first = await open(browser, demo, { page: 'feed', scroll: 20, bottom: 100 });
+	assert.equal(await top(first.page), 874 - 100 - 62);
+
+	const later = await open(browser, demo, { page: 'feed', scroll: 20 });
+	assert.equal(await top(later.page), BAR.top);
+	await later.page.evaluate(() => window.bar.update({ bottom: '100px' }));
+	assert.equal(await top(later.page), 874 - 100 - 62);
+	// The glass shows what is under the bar where it is now.
+	await later.page.waitForTimeout(300);
+	const apart = await apartOf(later.page, await shot(first.page), await shot(later.page));
+	assert.ok(apart < 1, `${apart}`);
+
+	// Not a length, or taken back: Apple's place again.
+	await later.page.evaluate(() => window.bar.update({ bottom: 'low' }));
+	assert.equal(await top(later.page), BAR.top);
+	await later.page.evaluate(() => window.bar.update({ bottom: 40 }));
+	await later.page.evaluate(() => window.bar.update({ bottom: undefined }));
+	assert.equal(await top(later.page), BAR.top);
+	await later.page.evaluate(() => window.bar.destroy());
+	assert.equal(
+		await later.page.evaluate(() => document.querySelector('nav').outerHTML),
+		'<nav class=""></nav>'
+	);
+	assert.deepEqual([...first.errors, ...later.errors], []);
+	await first.context.close();
+	await later.context.close();
 });
 
 test('taken away, the bar leaves the element as it was', async () => {

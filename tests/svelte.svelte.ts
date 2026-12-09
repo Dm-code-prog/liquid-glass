@@ -3,7 +3,12 @@ import { mount, unmount } from 'svelte';
 import { TabBar } from '../src/svelte/index.ts';
 import { made, NAMES, ready, tabsOf } from './wrapped.ts';
 
-const state = $state({ names: NAMES, selected: 0, look: 'mine' });
+const state = $state({
+	names: NAMES,
+	selected: 0,
+	look: 'mine',
+	gap: undefined as number | undefined
+});
 const selected: number[] = [];
 
 const app = mount(TabBar, {
@@ -11,6 +16,12 @@ const app = mount(TabBar, {
 	props: {
 		get class() {
 			return state.look;
+		},
+		get style() {
+			return `opacity: ${state.look === 'mine' ? 1 : 0.99}`;
+		},
+		get bottom() {
+			return state.gap;
 		},
 		'aria-label': 'Sections',
 		get tabs() {
@@ -34,6 +45,7 @@ Object.assign(window, {
 	select: (index: number) => (state.selected = index),
 	rename: (names: string[]) => (state.names = names),
 	restyle: (look: string) => (state.look = look),
+	lift: (gap?: number) => (state.gap = gap),
 	remove: () => unmount(app)
 });
 ready();

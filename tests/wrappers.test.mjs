@@ -76,6 +76,16 @@ for (const [name, file, first] of [
 			'fixed'
 		);
 
+		// `bottom` is kept when the component's own `style` is written again.
+		const top = () =>
+			page.evaluate(() => document.querySelector('nav').getBoundingClientRect().top);
+		await page.evaluate(() => window.lift(100));
+		assert.equal(await top(), 874 - 100 - 62);
+		await page.evaluate(() => window.restyle('mine'));
+		assert.equal(await top(), 874 - 100 - 62);
+		await page.evaluate(() => window.lift());
+		assert.equal(await top(), BAR.top);
+
 		await page.evaluate(() => window.remove());
 		assert.equal(await page.evaluate(() => document.querySelectorAll('nav, canvas').length), 0);
 		assert.deepEqual(errors, []);
