@@ -1,7 +1,4 @@
-/**
- * The tab bar's engine in a worker: it draws to the page's canvas from here
- * (`OffscreenCanvas`), so its frames do not wait for the page's thread.
- */
+/** The engine in a worker: its frames do not wait for the page's thread. */
 import { createEngine, type Engine, type Inbound, type Outbound } from './engine.ts';
 
 /** The first message hands over the canvas; the rest are the engine's own. */

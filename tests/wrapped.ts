@@ -2,7 +2,6 @@
 import type { Tab } from '../src/index.ts';
 import { laid } from './ready.ts';
 
-/** The tests wait for this. */
 export const ready = () => void laid();
 
 export const NAMES = ['Home', 'Search', 'Saved', 'Profile'];

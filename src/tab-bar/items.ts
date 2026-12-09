@@ -1,48 +1,29 @@
-/**
- * The tabs' icons and names, drawn once as a picture of ink: where the
- * alpha is 1 there is ink, whatever colour the shader then gives it (white
- * or black on the bar, the tint under the lens).
- *
- * The picture covers the bar's box. Apple sets a tab so (UIKit's own
- * frames, read from its view tree): each tab has a button (`layout.ts`),
- * which is the resting selection too; the symbol is in a box 40 by 30, 9
- * below the bar's top, set about the button's middle by its own width, a
- * whole number of points into the button; the name is a label in the
- * system's face, 10 points, medium (semibold on the selected tab), its
- * baseline 48 2/3 below the bar's top. The label is as wide as its words, to
- * the next whole pixel, and starts a whole number of points into the
- * button.
- */
+/** The tabs' icons and names as ink (alpha only), set by UIKit's own frames from its view tree. */
 import type { Button } from './layout.ts';
 import { BAR } from './metrics.ts';
 
 export type Icon = {
 	/**
-	 * The picture's address (SVG, PNG, anything an `<img>` shows). Only its
-	 * alpha is used: the bar gives the ink its colour. It is fitted, in
-	 * proportion, into the tab's symbol box, 40 points by 30.
+	 * The picture's address (SVG, PNG, anything an `<img>` shows). Only its alpha is
+	 * used: the bar gives the colour. It is fitted into a box 40 points by 30.
 	 */
 	src: string;
 	/**
-	 * How wide the icon is taken to be when it is centred, in points, where
-	 * that is not the picture's whole width: an SF Symbol's alignment
-	 * rectangle, which UIKit centres it by.
+	 * The width the icon is centred by, in points, where that is not the
+	 * picture's whole width: an SF Symbol's alignment rectangle.
 	 */
 	align?: number;
 };
 
-/** A tab as it is drawn: its name and its icon. */
 export type Item = { label: string; icon: Icon };
 
 export const ITEM = {
 	symbol: { width: 40, height: 30, top: 9 },
-	/** The names' letters stand this far below the bar's top. */
+	/** Points below the bar's top. */
 	baseline: 48.67,
 	/**
-	 * The system's medium and semibold are 510 and 590 of its weight. An
-	 * engine that draws a weight between the named ones too heavy (Chrome
-	 * does) is given the named weight next to it, the letters set apart to
-	 * the same width.
+	 * The system's medium and semibold are weights 510 and 590. An engine that draws a weight
+	 * between the named ones too heavy (Chrome) gets the named one, tracked to the same width.
 	 */
 	exact: {
 		plain: { font: '510 10px system-ui, -apple-system, sans-serif', tracking: 0 },
@@ -56,7 +37,6 @@ export const ITEM = {
 
 let faces: (typeof ITEM)['exact' | 'named'] | undefined;
 
-/** The faces this engine draws the names in: the exact weights, where it draws them as they are. */
 function facesHere() {
 	if (faces) return faces;
 	const canvas = document.createElement('canvas');
@@ -82,11 +62,8 @@ function facesHere() {
 const fits = (words: number, pixel: number) => Math.ceil(words * pixel - 1e-3) / pixel;
 
 /**
- * How wide each name is, plain or as the selected one, to the next whole
- * pixel of a screen with `pixel` of them to a point: UIKit's label. It is
- * measured in the exact weight whatever the names are drawn in: an engine
- * that draws that weight too heavy still measures it right, and the named
- * weight beside it can be a pixel wider.
+ * Each name's width to the next whole pixel, as UIKit's label is. Measured in the exact
+ * weight whatever is drawn: an engine that draws it too heavy still measures it right.
  */
 function widths(tabs: readonly Item[], pixel: number, selected: boolean) {
 	const ctx = document.createElement('canvas').getContext('2d');
@@ -95,10 +72,8 @@ function widths(tabs: readonly Item[], pixel: number, selected: boolean) {
 	return tabs.map((tab) => fits(ctx.measureText(tab.label).width, pixel));
 }
 
-/** How wide each name is in the plain face: the tabs' buttons are sized by it. */
 export const measureNames = (tabs: readonly Item[], pixel: number) => widths(tabs, pixel, false);
 
-/** Each icon's picture, loaded once; nothing where it cannot be loaded. */
 const pictures = new Map<string, Promise<HTMLImageElement | null>>();
 
 function picture(url: string) {
@@ -106,8 +81,7 @@ function picture(url: string) {
 	if (!wait) {
 		wait = new Promise((done) => {
 			const image = new Image();
-			// Read as the graphics card must be allowed to read it: a picture
-			// from another site needs that site's leave (CORS).
+			// A picture from another site reaches the graphics card only with that site's leave (CORS).
 			image.crossOrigin = 'anonymous';
 			image.decoding = 'async';
 			image.onload = () => done(image);
@@ -123,10 +97,7 @@ function picture(url: string) {
 	return wait;
 }
 
-/**
- * Draws the tabs into `canvas`, `scale` pixels to a point, each in its
- * button, for a bar `width` wide on a screen of `pixel` pixels to a point.
- */
+/** `scale`: the canvas's pixels to a point; `pixel`: the screen's. */
 export async function drawItems(
 	canvas: HTMLCanvasElement | OffscreenCanvas,
 	tabs: readonly Item[],
@@ -161,15 +132,12 @@ export async function drawItems(
 		const { x, width: button } = buttons[index];
 		const icon = icons[index];
 		if (icon?.naturalWidth && icon.naturalHeight) {
-			// The picture is fitted into the symbol's box; `grain` is how many
-			// of its pixels that leaves to a point.
 			const { symbol } = ITEM;
 			const grain = Math.max(icon.naturalWidth / symbol.width, icon.naturalHeight / symbol.height);
 			const wide = icon.naturalWidth / grain;
 			const tall = icon.naturalHeight / grain;
-			// The icon's own width is centred, a whole number of points into
-			// the button, as the name is; in its picture the icon starts a
-			// whole number of the picture's pixels in.
+			// Centred by its own width, a whole number of points into the button, as the
+			// name is; the picture starts a whole number of its own pixels in.
 			const across = tab.icon.align ?? wide;
 			const inside = Math.floor(((wide - across) / 2) * grain + 1e-3) / grain;
 			ctx.drawImage(

@@ -1,7 +1,3 @@
-/**
- * Puts a component's stylesheet in the document, once however many of the
- * component there are.
- */
 const adopted = new Set<string>();
 
 export function adopt(css: string) {

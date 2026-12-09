@@ -3,12 +3,7 @@ export type Rgb = [red: number, green: number, blue: number];
 
 let scratch: CanvasRenderingContext2D | null | undefined;
 
-/**
- * A colour as numbers. It is given as a computed style writes it
- * (`getComputedStyle(element).color`), which is how any colour a
- * stylesheet takes, `var(--accent)` too, is found out: set it on an
- * element of the page and read it back. Black, where it is no colour.
- */
+/** A colour as numbers, given as a computed style writes it. Black, where it is no colour. */
 export function rgb(colour: string): Rgb {
 	if (scratch === undefined) {
 		const canvas = document.createElement('canvas');

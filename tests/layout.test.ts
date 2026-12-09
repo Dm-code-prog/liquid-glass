@@ -4,10 +4,9 @@ import { arrange, parts } from '../src/tab-bar/layout.ts';
 import { NAMES } from './play.ts';
 
 /**
- * UIKit's own frames for the tabs' buttons (`_UITabButton` in the reference
- * app's view tree), on the bars of four iPhones: 17e (348 wide), 17 Pro
- * (360), Air (378) and 17 Pro Max (398). `names` are the labels' widths in
- * the same tree; each button is `[x, width]`.
+ * UIKit's own frames for the tabs' buttons (`_UITabButton` in the reference app's view
+ * tree), as `[x, width]`, on four iPhones' bars: 17e (348 wide), 17 Pro (360), Air (378)
+ * and 17 Pro Max (398). `names` are the labels' widths in the same tree.
  */
 const LONG = [44, 101 + 1 / 3, 28, 41 + 1 / 3];
 const SHORT = [13 + 2 / 3, 14, 10 + 1 / 3, 14];
@@ -58,7 +57,6 @@ test('the buttons fill the bar from 4 in to 4 from its end, however long the nam
 			const last = buttons.at(-1)!;
 			assert.ok(Math.abs(buttons[0].x - 4) < 1e-9);
 			assert.ok(Math.abs(last.x + last.width - (width - 4)) < 1e-9, `${width}: ${names.join(' ')}`);
-			// No button lies more than 20 points over the next.
 			buttons.slice(1).forEach((button, index) => {
 				const over = buttons[index].x + buttons[index].width - button.x;
 				assert.ok(over < 20 + 1e-9, `${width}: ${over}`);
@@ -78,7 +76,6 @@ test('each tab has its part of the bar, and the parts meet', () => {
 		assert.ok(Math.abs(part.middle - (buttons[index].x + buttons[index].width / 2)) < 1e-9);
 		if (index) assert.ok(Math.abs(part.from - all[index - 1].to) < 1e-9);
 	});
-	// Equal tabs: the parts are the bar's width less 26/3 at each end, shared out.
 	const equal = parts(arrange(360, NAMES.en));
 	assert.ok(Math.abs(equal[0].from - 26 / 3) < 1e-9);
 	assert.ok(Math.abs(equal[3].to - (360 - 26 / 3)) < 1e-9);

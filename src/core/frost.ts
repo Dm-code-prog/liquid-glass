@@ -1,8 +1,4 @@
-/**
- * Frosted glass: a picture blurred (a Gaussian, across and then down) into
- * a texture of its own. The blur is made once for each picture, not on
- * every frame.
- */
+/** A picture blurred (a Gaussian, across and then down) into a texture of its own. */
 import type { Surface } from './gl.ts';
 
 const BLUR = `
@@ -29,17 +25,12 @@ export type Frost = ReturnType<typeof createFrost>;
 export function createFrost(surface: Surface) {
 	const { gl } = surface;
 	const blur = surface.link(BLUR);
-	// Two textures to blur through: across into the first, down into the second.
 	const passes = [0, 1].map(() => ({ texture: surface.texture(), buffer: gl.createFramebuffer() }));
 	let size = { width: 0, height: 0 };
 
 	return {
-		/** The blurred picture. */
 		texture: passes[1].texture,
-		/**
-		 * Blurs `source` by `sigma` texels into a texture `width` by
-		 * `height`. The first pass also brings the picture down to that size.
-		 */
+		/** Blurs `source` by `sigma` texels into a texture `width` by `height`. */
 		blur(source: WebGLTexture, width: number, height: number, sigma: number) {
 			const w = Math.max(1, Math.round(width));
 			const h = Math.max(1, Math.round(height));

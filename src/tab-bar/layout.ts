@@ -1,24 +1,14 @@
-/**
- * Where the tabs are on the bar: UIKit's own rule, read from its view tree
- * (`_UITabButton`) for many sets of names on bars of four widths
- * (`tests/README.md`). A tab's button is as wide as its name needs,
- * so in French and Russian the four are not equal; the resting selection is
- * the selected tab's button.
- */
+/** Where the tabs are on the bar: UIKit's own rule, read from its view tree (`tests/README.md`). */
 import { TABS } from './metrics.ts';
 
-/** A tab's button: where it starts, from the bar's left end, and how wide it is. */
+/** A tab's button, in points from the bar's left end. */
 export type Button = { x: number; width: number };
 
-/**
- * The buttons of a bar `width` wide for names this wide each (in the
- * plain face, to the next whole pixel).
- */
+/** `names`: each name's width in the plain face, to the next whole pixel. */
 export function arrange(width: number, names: readonly number[]): Button[] {
 	const count = names.length;
 	if (!count) return [];
 	const span = width - 2 * TABS.edge;
-	// One tab has no other to lie over: it is the whole of the bar between its ends.
 	if (count === 1) return [{ x: TABS.edge, width: span }];
 	/** How much each button lies over the next (less than nothing: how far apart they are). */
 	const over = (widths: readonly number[]) =>
@@ -53,7 +43,7 @@ export function arrange(width: number, names: readonly number[]): Button[] {
 	return lay(content.map((one) => one + room));
 }
 
-/** Each tab's part of the bar: its middle, and where the part starts and ends (half way through what it shares with its neighbour). */
+/** Each tab's part of the bar: it ends half way through what it shares with its neighbour. */
 export function parts(buttons: readonly Button[]) {
 	const end = (index: number) => buttons[index].x + buttons[index].width;
 	return buttons.map((button, index) => {

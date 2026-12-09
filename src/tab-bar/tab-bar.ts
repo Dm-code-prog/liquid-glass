@@ -1,14 +1,6 @@
 /**
- * The tab bar: Apple's Liquid Glass tab bar (iOS 26), for the web.
- *
- * `createTabBar` makes an element the bar. It puts the tabs in it as links
- * (or buttons), which are what a keyboard reaches and a screen reader
- * reads, and lays the glass over them (`glass.ts`): one canvas, on which
- * everything seen is drawn. Where glass cannot be drawn the links show as
- * a plain bar (`style.ts`).
- *
- * This is the whole of the bar for any page; the Svelte and React
- * components only hand their properties to it.
+ * Apple's Liquid Glass tab bar (iOS 26), for the web. The tabs are links or buttons, for the
+ * keyboard and screen readers; the glass (`glass.ts`) is one canvas drawn over them.
  */
 import { transparent } from '../core/colour.ts';
 import { adopt } from '../core/style.ts';
@@ -24,12 +16,9 @@ export type { Icon };
 export type Tab = {
 	/** The tab's name, under its icon. */
 	label: string;
-	/** The tab's icon: a picture's address, or that and how it is centred (`Icon`). */
+	/** A picture's address, or that and how it is centred (`Icon`). */
 	icon: string | Icon;
-	/**
-	 * The tab's page. With it the tab is a link, which can be opened in a
-	 * new window and is known to a browser as a place; without it, a button.
-	 */
+	/** The tab's page. With it the tab is a link; without it, a button. */
 	href?: string;
 };
 
@@ -38,31 +27,25 @@ export type TabBarOptions = {
 	tabs: readonly Tab[];
 	/** The tab whose page is showing: a place in `tabs`. The first, when not given. */
 	selected?: number;
-	/**
-	 * A tab was chosen, by a finger, a click or the keyboard: show its page.
-	 * Without this the bar goes to the tab's `href` itself, as a link does.
-	 */
+	/** A tab was chosen: show its page. Without this the bar goes to the tab's `href` itself. */
 	onSelect?: (index: number) => void;
 	/** The selected tab was chosen again: an iOS app takes its page back to the top. */
 	onReselect?: (index: number) => void;
 	/**
-	 * For pages that slide from one to the next under a finger: where the
-	 * slide is, in tabs (1.5 is half way from the second page to the
-	 * third). The selection keeps to it at once, as Apple's does.
+	 * For pages that slide under a finger: where the slide is, in tabs (1.5 is
+	 * half way from the second page to the third). The selection keeps to it.
 	 */
 	position?: number;
 	/** The selected tab's colour: any CSS colour, `var(--accent)` too. Apple's blue, when not given. */
 	tint?: string;
 	/**
-	 * Dark glass or light. The glass still turns by what is behind it, as
-	 * Apple's does: this says which it is in doubt. `auto` (when not given)
-	 * follows the device.
+	 * Dark glass or light, in doubt: the glass still turns by what is behind it, as Apple's
+	 * does. `auto` (when not given) follows the device.
 	 */
 	scheme?: Scheme;
 	/**
-	 * What lies under the bar, for the glass to bend: an element, several,
-	 * or a function that finds them. The whole page, when not given: on a
-	 * large page, name the part that can come under the bar.
+	 * What lies under the bar, for the glass to bend: an element, several, or a function that
+	 * finds them. When not given, the whole page: on a large page, name the part under the bar.
 	 */
 	backdrop?: Element | readonly Element[] | (() => readonly Element[]);
 	/**
@@ -76,9 +59,8 @@ export type Scheme = 'auto' | 'light' | 'dark';
 
 export type TabBar = {
 	/**
-	 * Changes any of the options: only what has changed is done again. An
-	 * option given as `undefined` goes back to what it is when not given;
-	 * `tabs` and `selected` stay as they are.
+	 * Changes options: only what has changed is done again. An option given as `undefined`
+	 * goes back to its default; `tabs` and `selected` stay as they are.
 	 */
 	update(options: Partial<TabBarOptions>): void;
 	/**
@@ -102,8 +84,7 @@ export const glassOf = (bar: TabBar) => glasses.get(bar);
 
 const choices = new WeakMap<TabBar, (index: number) => void>();
 /**
- * For this package's own components: `told` hears of every tab chosen on
- * the bar, whether or not the page asked to (`onSelect`).
+ * For this package's own components: `told` hears of every tab chosen, `onSelect` or not.
  * @internal
  */
 export const onChoice = (bar: TabBar, told: (index: number) => void) => choices.set(bar, told);
@@ -129,20 +110,16 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 	let gone = false;
 	const dark = matchMedia('(prefers-color-scheme: dark)');
 	let links: HTMLElement[] = [];
-	/** The tab that is marked as the page showing. */
 	let selected = -1;
 	/** Where the glass was last told the selection is, in tabs. */
 	let placed = 0;
 
-	/** The tabs the bar has room for. */
 	const tabs = () => current.tabs.slice(0, TABS_MOST);
 	const last = () => Math.max(0, tabs().length - 1);
-	/** A number that is one, or `otherwise`. */
 	const real = (value: number | undefined, otherwise: number) =>
 		Number.isFinite(value) ? (value as number) : otherwise;
 	const wanted = () => Math.min(last(), Math.max(0, Math.round(real(current.selected, 0))));
 	const items = (): Item[] => tabs().map((tab) => ({ label: tab.label, icon: iconOf(tab) }));
-	/** The tint asked for, where it is a colour; Apple's blue where it is not. */
 	const tint = () => {
 		const asked = current.tint;
 		return asked && CSS.supports('color', asked) ? asked : TINT;
@@ -159,7 +136,6 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		return given instanceof Element ? [given] : given;
 	}
 
-	/** The page's own colour, for where nothing is drawn on it. */
 	function ground() {
 		for (const element of [document.body, document.documentElement]) {
 			const colour = getComputedStyle(element).backgroundColor;
@@ -168,7 +144,7 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		return scheme() === 'dark' ? '#000' : '#fff';
 	}
 
-	/** Makes the links the tabs are: kept where they can be, so the one in focus stays in focus. */
+	/** Links are kept where they can be, so the one in focus stays in focus. */
 	function render() {
 		tabs().forEach((tab, index) => {
 			const tag = tab.href === undefined ? 'button' : 'a';
@@ -193,7 +169,6 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		mark();
 	}
 
-	/** Says which tab's page is showing. */
 	function mark() {
 		const index = wanted();
 		if (index === selected) return;
@@ -204,7 +179,6 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		});
 	}
 
-	/** Lays each link where the glass draws its tab. */
 	function lay(buttons: readonly Button[]) {
 		buttons.forEach((button, index) => {
 			links[index]?.style.setProperty('--liquid-glass-tab-x', `${button.x}px`);
@@ -212,7 +186,6 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		});
 	}
 
-	/** Tells the glass where the selection is, when that has changed. */
 	function follow() {
 		mark();
 		const sliding = Number.isFinite(current.position);
@@ -223,16 +196,11 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		glass.follow(to, !sliding);
 	}
 
-	/** Whether choosing this tab follows its link: the page has not asked to show its pages itself. */
 	const linked = (index: number) => !current.onSelect && links[index] instanceof HTMLAnchorElement;
 
 	/** The bar is clicking a tab's link for it: that click is the browser's to follow. */
 	let following = false;
-	/**
-	 * A tab was chosen: the page is told, and where it does not ask to be,
-	 * the tab's link is followed (unless the click that chose it is doing
-	 * that already: `followed`).
-	 */
+	/** `followed`: the click that chose the tab is following its link already. */
 	function tell(index: number, followed = false) {
 		choices.get(bar)?.(index);
 		if (current.onSelect) return current.onSelect(index);
@@ -259,13 +227,11 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		const link = event.target instanceof Element ? event.target.closest('.liquid-glass-tab') : null;
 		const index = links.indexOf(link as HTMLElement);
 		if (index < 0 || following) return;
-		// A click that asks for a new tab or window gets one.
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		// A finger on the glass has chosen already, and its click only follows
-		// it. A click that is no pointer's (the keyboard's, a screen reader's)
-		// counts none (`detail`), and is always its own.
+		// A finger on the glass has chosen already, and its click only follows it.
+		// A click that is no pointer's (the keyboard's, a screen reader's) has
+		// `detail` 0, and is always its own.
 		const echo = event.detail !== 0 && glass.handled;
-		// This click is left to follow the link when that is how the tab's page is shown.
 		const follows = !echo && index !== selected && linked(index);
 		if (!follows) event.preventDefault();
 		if (!echo) choose(index, follows);
@@ -303,7 +269,6 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 			if (gone) return;
 			const before = { ...current };
 			Object.assign(current, next);
-			// A bar is never without its tabs, and its selection is not lost by not being given.
 			current.tabs ??= before.tabs;
 			current.selected ??= before.selected;
 			if (!same(before.tabs, current.tabs)) {

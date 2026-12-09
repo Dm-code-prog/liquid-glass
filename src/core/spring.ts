@@ -1,11 +1,7 @@
 /**
- * A damped spring, stepped exactly: the value after `dt` seconds is worked
- * out from the spring's own equation, not added up in small steps, so the
- * motion is the same at 60 frames a second, at 120, and when a frame is
- * late.
- *
- * Springs are given as Apple gives them: `response` (seconds, the period of
- * the undamped spring) and `damping` (1 does not overshoot, less does).
+ * A damped spring, stepped exactly from its own equation, so the motion is
+ * the same at any frame rate. As Apple gives them: `response` (seconds, the
+ * period of the undamped spring) and `damping` (1 does not overshoot, less does).
  */
 export type Spring = { response: number; damping: number };
 
@@ -36,7 +32,6 @@ export function step(state: Moving, target: number, spring: Spring, dt: number):
 	}
 }
 
-/** Whether a spring has come to rest at its target, near enough to stop drawing. */
 export function resting(state: Moving, target: number, within: number): boolean {
 	return Math.abs(state.value - target) < within && Math.abs(state.velocity) < within * 20;
 }

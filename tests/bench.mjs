@@ -1,8 +1,6 @@
-// Benchmarks of the tab bar: what a frame costs, what a copy of the page
-// costs, and whether the worker keeps its beat. `pnpm bench`; it fails when
-// a budget is passed. Chrome draws with the Mac's graphics card here, and
-// the processor is slowed four times over for the second column, which is
-// about an iPhone's share.
+// Benchmarks of the tab bar (`pnpm bench`): it fails when a budget is passed.
+// Chrome draws with the Mac's graphics card; for the second column the
+// processor is slowed four times over, which is about an iPhone's share.
 import { serve, chrome, open } from './serve.mjs';
 import { arrange } from '../src/tab-bar/layout.ts';
 import { createMotion } from '../src/tab-bar/motion.ts';
@@ -36,7 +34,6 @@ async function throttled(page, rate, run) {
 	}
 }
 
-// What a frame costs, drawn and waited for (gl.finish).
 for (const [name, query] of [
 	['a frame at rest', { bg: 'checker', worker: 0, raise: 32 }],
 	['a frame with the lens lifted', { bg: 'checker', worker: 0, raise: 32, hold: 137.25 }]
@@ -54,7 +51,7 @@ for (const [name, query] of [
 	await context.close();
 }
 
-// What a copy of the page under the bar costs (done when the page changes, never while a finger is down).
+// A copy is made when the page changes, never while a finger is down.
 {
 	const { page, context } = await open(browser, server.base, {
 		bg: 'checker',
@@ -73,7 +70,6 @@ for (const [name, query] of [
 	await context.close();
 }
 
-// The worker's beat: frames in one second of a lens kept moving, and the longest wait between two.
 {
 	const { page, context } = await open(browser, server.base, { bg: 'checker', raise: 32, beat: 1 });
 	const y = 874 - 21 - 31;
@@ -95,7 +91,6 @@ for (const [name, query] of [
 		rate > BUDGET.beat && counts.worst < BUDGET.gap
 	);
 
-	// The same with the page's own thread stuck for 300 ms.
 	await page.mouse.move(72, y);
 	await page.waitForTimeout(50);
 	await page.mouse.move(329, y);
@@ -117,7 +112,6 @@ for (const [name, query] of [
 await browser.close();
 await server.close();
 
-// The motion alone: what one step of it costs.
 {
 	const motion = createMotion(
 		// The Russian names: four unequal tabs.

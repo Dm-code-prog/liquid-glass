@@ -1,22 +1,15 @@
 /**
  * WebGL as glass needs it: one rectangle over the whole canvas, drawn by a
- * fragment shader, with pictures (the page, a component's ink) as textures.
- *
- * It asks nothing of the page, so it works in a worker (`OffscreenCanvas`)
- * as well as on it.
+ * fragment shader. It asks nothing of the page, so it works in a worker too.
  */
 import { VERTEX } from './glsl.ts';
 
-/** Anything a texture can be filled from. */
 export type Picture = ImageBitmap | HTMLCanvasElement | OffscreenCanvas | ImageData;
 
 export type Surface = ReturnType<typeof createSurface>;
 export type Program = ReturnType<Surface['link']>;
 
-/**
- * Takes the canvas for WebGL and sets it up. Throws where there is no
- * WebGL: a component then shows itself plainly.
- */
+/** Throws where there is no WebGL: a component then shows itself plainly. */
 export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 	const context = canvas.getContext('webgl', {
 		alpha: true,
@@ -39,7 +32,6 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		return shader;
 	};
 
-	/** A fragment shader made ready to draw the rectangle with. */
 	function link(fragment: string) {
 		const program = gl.createProgram();
 		gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
@@ -57,7 +49,6 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		};
 		return {
 			use: () => gl.useProgram(program),
-			/** Sets a uniform of one to four numbers. */
 			set(name: string, ...values: number[]) {
 				const place = at(name);
 				if (values.length === 1) gl.uniform1f(place, values[0]);
@@ -69,7 +60,6 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 			setEach(name: string, values: Float32Array | readonly number[]) {
 				gl.uniform3fv(at(`${name}[0]`), values);
 			},
-			/** Puts a texture where the shader's sampler of this name reads it. */
 			bind(name: string, unit: number, texture: WebGLTexture) {
 				gl.activeTexture(gl.TEXTURE0 + unit);
 				gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -78,7 +68,6 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		};
 	}
 
-	/** A texture read smoothly, and not past its edges. */
 	function texture() {
 		const made = gl.createTexture();
 		gl.bindTexture(gl.TEXTURE_2D, made);
@@ -89,14 +78,12 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		return made;
 	}
 
-	/** Fills a texture from a picture. */
 	function upload(into: WebGLTexture, picture: Picture) {
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, into);
 		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture as ImageBitmap);
 	}
 
-	/** Makes a texture this size, with nothing in it. */
 	function clear(into: WebGLTexture, width: number, height: number) {
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, into);
@@ -121,10 +108,7 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 	gl.disable(gl.DEPTH_TEST);
 
 	const pixel = new Uint8Array(4);
-	/**
-	 * Waits until what was drawn is really drawn, for timing it honestly
-	 * (reading a pixel back is what makes a browser wait).
-	 */
+	/** For timing: reading a pixel back is what makes a browser wait for the drawing. */
 	function finish() {
 		gl.finish();
 		gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
@@ -142,7 +126,7 @@ export function createSurface(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		get lost() {
 			return gl.isContextLost();
 		},
-		/** Gives the graphics back to the browser, which has only so many to lend: the surface is done with. */
+		/** Gives the graphics back to the browser, which has only so many: the surface is done with. */
 		release() {
 			gl.getExtension('WEBGL_lose_context')?.loseContext();
 		}

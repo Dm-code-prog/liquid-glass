@@ -1,8 +1,4 @@
-/**
- * What every piece of Liquid Glass is made of, for building one more: a
- * copy of the page behind the glass, WebGL set up to draw it, frosting,
- * the shapes Apple cuts glass to, exact springs.
- */
+/** What every piece of Liquid Glass is made of, for building one more. */
 export { brightness, paintBackdrop, type Context2D } from './backdrop.ts';
 export { rgb, transparent, type Rgb } from './colour.ts';
 export { createFrost, type Frost } from './frost.ts';

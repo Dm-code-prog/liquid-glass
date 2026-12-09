@@ -1,6 +1,4 @@
-// What a page is promised: the bar made as the README says (`demo.ts`),
-// its tabs as links a keyboard reaches, its options changed after it is
-// made, a page's own styles kept out of it, and the plain bar.
+// What a page is promised: the bar made as the README says (`demo.ts`).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -74,7 +72,6 @@ test('a page’s own rules for links and buttons do not reach into the bar, and 
 			ground: 'rgba(0, 0, 0, 0)',
 			border: '0px'
 		});
-		// Where the bar is put is the page's to change, with any rule at all.
 		await page.addStyleTag({ content: 'nav { bottom: 100px; max-width: 300px }' });
 		const box = await page.evaluate(() => {
 			const { left, top, width } = document.querySelector('nav').getBoundingClientRect();
@@ -183,7 +180,6 @@ test('a picture from another site under the bar is left out of the glass, which 
 		true,
 		'the picture is on the page'
 	);
-	// The page is copied again, and the copy is drawn.
 	await page.evaluate(() => window.glass.counts());
 	await page.evaluate(() => scrollBy(0, 40));
 	await page.waitForTimeout(300);
@@ -204,7 +200,7 @@ test('a page whose `html` is only as tall as the screen is copied all the same w
 	};
 	const tall = await shot({ tall: 1 });
 	const grown = await shot({});
-	// The mean difference of the two pictures, of 255: the glass has the page's tiles behind it in both.
+	// The mean difference of the two pictures, of 255.
 	const apart = await grown.page.evaluate(
 		async (pictures) => {
 			const [a, b] = await Promise.all(
@@ -249,16 +245,14 @@ test('options changed after the bar is made: the same bar shows them', async () 
 		['Un', 'Deux', 'Trois', 'Quatre']
 	);
 	assert.equal(tabs[3].current, 'page');
-	// The link in focus is the one it was, and so is the canvas.
 	assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Un');
 	assert.equal(
 		await page.evaluate((first) => first === document.querySelector('nav canvas'), canvas),
 		true
 	);
-	// A tab selected from outside is not a choice: nobody is told of it.
 	assert.deepEqual(await chosen(page), [[], []]);
 
-	// The tint is the page's own colour now: red, where the selected tab was blue.
+	// The tint is the page's `--accent` now: red, where it was blue.
 	await page.waitForTimeout(900);
 	const shot = await page.screenshot({ clip: { x: BAR.left, y: BAR.top, ...BAR } });
 	const reds = await page.evaluate(
@@ -281,7 +275,6 @@ test('options changed after the bar is made: the same bar shows them', async () 
 	assert.equal(reds[0], 0, 'no other tab is tinted');
 	assert.ok(reds[1] > 500, `the fourth tab is in the tint (${reds[1]} pixels)`);
 
-	// Fewer tabs, and a tab that is a button now.
 	await page.evaluate(() =>
 		window.bar.update({ tabs: [{ label: 'One', icon: './icons/home.svg' }, window.tabs[1]] })
 	);
@@ -300,7 +293,6 @@ test('taken away, the bar leaves the element as it was', async () => {
 		await page.evaluate(() => document.querySelector('nav').outerHTML),
 		'<nav class=""></nav>'
 	);
-	// Nothing of it is listening still.
 	await page.mouse.click(tab(2), Y);
 	await page.waitForTimeout(200);
 	assert.deepEqual(await chosen(page), [[], []]);

@@ -1,5 +1,4 @@
-// The Svelte and the React components: each is the same bar, made once and
-// told of every property that changes.
+// The Svelte and the React components: each is the same bar, made once and kept.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, chrome, open } from './serve.mjs';
@@ -19,7 +18,6 @@ const BAR = { left: 21, top: 874 - 21 - 62, width: 360, height: 62 };
 const tab = (index) => BAR.left + 9 + ((BAR.width - 18) / 4) * (index + 0.5);
 const Y = BAR.top + BAR.height / 2;
 
-/** What is on the page: the bars, their canvases, the tabs' names and which is marked. */
 const seen = (page) =>
 	page.evaluate(() => ({
 		bars: document.querySelectorAll('nav.liquid-glass-tab-bar').length,
@@ -57,13 +55,11 @@ for (const [name, file, first] of [
 		});
 		assert.equal(await made(), first);
 
-		// A tap: the component is told, and what it then says is selected is so.
 		await page.mouse.click(tab(2), Y);
 		await page.waitForFunction(() => window.selected.length === 1);
 		assert.deepEqual(await page.evaluate(() => window.selected), [2]);
 		assert.equal((await seen(page)).current, 2);
 
-		// Another tab selected from outside, and other names: the same bar.
 		await page.evaluate(() => window.select(1));
 		await page.evaluate(() => window.rename(['Accueil', 'Recherche', 'Favoris', 'Profil']));
 		const after = await seen(page);
@@ -73,7 +69,6 @@ for (const [name, file, first] of [
 		assert.equal(await made(), first, 'the bar was not made again');
 		assert.deepEqual(await page.evaluate(() => window.selected), [2], 'nothing more was chosen');
 
-		// Its class changed: the bar's own class stays, and so the bar does.
 		await page.evaluate(() => window.restyle('other'));
 		assert.equal((await seen(page)).mine, 'liquid-glass-tab-bar other');
 		assert.equal(
@@ -81,7 +76,6 @@ for (const [name, file, first] of [
 			'fixed'
 		);
 
-		// Taken off the page, it leaves nothing behind.
 		await page.evaluate(() => window.remove());
 		assert.equal(await page.evaluate(() => document.querySelectorAll('nav, canvas').length), 0);
 		assert.deepEqual(errors, []);

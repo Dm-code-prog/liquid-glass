@@ -1,8 +1,4 @@
-/**
- * The React component on a page of its own, in strict mode (which makes
- * and unmakes every component once more), its properties held in state
- * the tests change (`wrappers.test.mjs`).
- */
+/** The React component on a page of its own, in strict mode, for `wrappers.test.mjs`. */
 import { createElement, StrictMode, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';

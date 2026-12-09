@@ -1,5 +1,4 @@
-// Serves the tests' pages with Vite (which turns their TypeScript into
-// script on the way) and opens Chrome on them, at an iPhone 17 Pro's size.
+// Serves the tests' pages with Vite and opens Chrome on them, at an iPhone 17 Pro's size.
 import { createReadStream, existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -11,10 +10,8 @@ import { chromium } from 'playwright-core';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 /**
- * Apple's own symbols, which the pixel tests draw to be compared with
- * Apple's bar. They are licensed for Apple's platforms and are not this
- * package's to carry: each tester renders their own into `tests/symbols/`
- * (`README.md` here says how), and they are served as `/symbols/<name>.png`.
+ * Apple's own symbols, for the pixel tests. They are licensed for Apple's platforms and not
+ * this package's to carry: each tester renders their own (`README.md` here says how).
  */
 const SYMBOLS = path.join(here, 'symbols');
 
@@ -26,7 +23,6 @@ const STAND_INS = {
 	gear: 'person'
 };
 
-/** Whether Apple's symbols are here: without them nothing can be compared with Apple's pixels. */
 export const hasSymbols = Object.keys(STAND_INS).every((name) =>
 	existsSync(path.join(SYMBOLS, `${name}@3x.png`))
 );
@@ -48,21 +44,15 @@ const symbols = {
 	}
 };
 
-/** The address of a file: under the package as it lies there, elsewhere by its whole path. */
 function address(file) {
 	const found = path.relative(root, file);
 	const outside = found.startsWith('..') || path.isAbsolute(found);
 	return outside ? `/@fs${file}` : `/${found.split(path.sep).join('/')}`;
 }
 
-/**
- * Starts the server. `base` is the harness (`harness.html`); `page(file)`
- * is the address of any other page, in this package or beside it. More
- * plugins and aliases can be given, for pages that need them.
- */
+/** `base` is the harness; `page(file)` is the address of any other page, in this package or beside it. */
 export async function serve({ plugins = [], alias = {} } = {}) {
-	// Each test file is a process of its own with a server of its own: they
-	// run side by side, and must not share the folder Vite bundles React into.
+	// Test files run side by side, each with its own server: they must not share Vite's cache.
 	const cacheDir = path.join(root, 'node_modules/.vite', `tests-${process.pid}`);
 	const server = await createServer({
 		root,
@@ -99,7 +89,6 @@ export async function chrome({ gpu = false, headless = true } = {}) {
 
 export const PHONE = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 };
 
-/** Opens a page of the tests and waits for its first frame. */
 export async function open(browser, base, query = {}, options = {}) {
 	const context = await browser.newContext({ ...PHONE, ...options });
 	const page = await context.newPage();

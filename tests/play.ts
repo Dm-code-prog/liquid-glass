@@ -1,8 +1,6 @@
 /**
- * Plays a recorded gesture through the bar's motion (`motion.ts`) and reads
- * it at the moments Apple's bar was measured (`reference/motion.json`), in
- * the same terms: the lens's middle, width and height in the bar's own
- * points, the bar's scale and lean.
+ * Plays a recorded gesture through the bar's motion and reads it at the moments
+ * Apple's bar was measured (`reference/motion.json`), in the same terms.
  */
 import { arrange } from '../src/tab-bar/layout.ts';
 import { createMotion, type Layout } from '../src/tab-bar/motion.ts';
@@ -22,23 +20,19 @@ export type Gesture = {
 	name: string;
 	about: string;
 	selected: number;
-	/** The language of the tabs' names, when not English. */
 	names?: keyof typeof NAMES;
 	touches: Touch[];
 	samples: Sample[];
 };
 
-/**
- * How wide UIKit sets the four tabs' names (its labels' frames, in the
- * plain face), in the app's three languages.
- */
+/** How wide UIKit sets the four tabs' names (its labels' frames, in the plain face). */
 export const NAMES = {
 	en: [44, 53 + 2 / 3, 28, 41 + 1 / 3],
 	fr: [50, 72 + 1 / 3, 45, 45 + 1 / 3],
 	ru: [43 + 1 / 3, 79, 26 + 1 / 3, 56]
 };
 
-/** Apple's bar on the iPhone the recordings were made on: 360 points wide, four tabs. */
+/** Apple's bar on the iPhone the recordings were made on. */
 export const layoutOf = (names: keyof typeof NAMES = 'en'): Layout => ({
 	width: 360,
 	buttons: arrange(360, NAMES[names])

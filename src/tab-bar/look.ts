@@ -1,8 +1,4 @@
-/**
- * How the glass looks over what is behind it: Apple's glass is dark or
- * light, and within each it adds more light and lets less of the page
- * through the brighter the page is (`metrics.ts` has the measurements).
- */
+/** How the glass looks over what is behind it (`metrics.ts` has the measurements). */
 import { CHROMA, FLIP, LOOK, SHADOW, TONE, type Variant } from './metrics.ts';
 
 export type Look = {
@@ -36,17 +32,13 @@ export function tone(variant: Variant, mean: number): { add: number; gain: numbe
 	return { add: last[1], gain: last[2] };
 }
 
-/**
- * Which glass shows over a backdrop, given which shows now: it turns only
- * past the scheme's thresholds, and keeps what it is between them.
- */
+/** Which glass shows, given which shows now: it turns only past the scheme's thresholds. */
 export function variantFor(scheme: Variant, mean: number, now: Variant): Variant {
 	const { toLight, toDark } = FLIP[scheme];
 	if (now === 'dark') return mean >= toLight ? 'light' : 'dark';
 	return mean <= toDark ? 'dark' : 'light';
 }
 
-/** How dark the bar's shadow is at its darkest, for each glass. */
 function shadows(scheme: Variant, mean: number) {
 	const [[from, strong], [to, weak]] = SHADOW.light;
 	const t = Math.min(1, Math.max(0, (mean - from) / (to - from)));
@@ -55,7 +47,7 @@ function shadows(scheme: Variant, mean: number) {
 	return { dark: SHADOW.dark, light: lerp(strong, weak, t) * lerp(1, share, pale) };
 }
 
-/** The look for a backdrop, `light` of the way from dark glass to light. */
+/** `light`: how far the glass is from dark (0) to light (1). */
 export function lookFor(scheme: Variant, mean: number, light: number): Look {
 	const d = tone('dark', mean);
 	const l = tone('light', mean);

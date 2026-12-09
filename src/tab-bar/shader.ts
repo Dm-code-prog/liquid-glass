@@ -1,23 +1,7 @@
 /**
- * The tab bar's shader: Apple's Liquid Glass tab bar, drawn pixel by pixel.
- *
- * Everything is worked out in points, in the bar's own space (the
- * "platter": it swells a little under a finger, about its middle). Each
- * pixel asks, in this order:
- *
- * 1. Is it under the lens (the selection: a flat capsule at rest, a lens of
- *    glass when lifted)? Then it shows the bar *through* the lens: the glass
- *    behind it sampled a little outward, and the tabs in the tint, a little
- *    enlarged, sampled inward so the rim mirrors and squeezes them, and
- *    there spread into a spectrum.
- * 2. Is it on the bar? Then it is the bar's glass (the page behind, blurred,
- *    bent at the rim and toned as Apple tones it) with the tabs in white or
- *    black over it.
- * 3. Otherwise it is clear, but for the bar's shadow.
- *
- * The numbers are measured on Apple's own bar (iOS 26.5, iPhone 17 Pro):
- * see `metrics.ts` and `tests/README.md`. The shapes are the core's
- * (`core/glsl.ts`).
+ * The tab bar's fragment shader. Everything is in points, in the bar's own
+ * space (the "platter": it swells a little under a finger, about its middle).
+ * The numbers are measured on Apple's bar: see `metrics.ts`.
  */
 import { BLURRED, LUMA, SHAPES } from '../core/glsl.ts';
 
@@ -36,8 +20,8 @@ uniform vec4 uLens;      // centre x, centre y, half width, half height
 uniform float uLift;     // 0 a flat capsule, 1 a lens
 uniform float uLensOn;   // the lens's lit rim, 0 to 1
 uniform float uFill;     // how filled the resting capsule is
-uniform vec4 uGlow;      // the light under a finger: its middle x, its half sizes, its strength
-uniform vec3 uTabs[TABS]; // each tab: its middle, and where its part of the bar starts and ends, from the bar's left
+uniform vec4 uGlow;      // the light under a finger: middle x, half width, half height, strength
+uniform vec3 uTabs[TABS]; // each tab: its middle, where its part of the bar starts and ends, from the bar's left
 uniform float uCount;
 
 uniform sampler2D uPage;   // the page behind, as it is
@@ -48,7 +32,6 @@ uniform sampler2D uItemsSelected; // the same as the selected tab is drawn
 uniform sampler2D uItemsLarger; // and that drawn finer, for the lifted lens
 uniform float uHasPage;
 
-// How the glass looks, which changes with what is behind it.
 uniform vec3 uAdd;        // light the glass adds
 uniform float uGain;      // how much of the page's light comes through
 uniform float uChroma;    // and how much of its colour
@@ -82,8 +65,7 @@ ${LUMA}
 ${SHAPES}
 ${BLURRED}
 
-// How far in the tabs under the lens are seen: as glass with a round bevel
-// bends light, by its slope, which is nearly upright at the very rim.
+// How far in the tabs under the lens are seen: as a round bevel bends light, by its slope, nearly upright at the rim.
 float slope(float depth) {
 	float t = clamp(1.0 - depth / uLensContent.x, 0.0, 1.0);
 	return uLensContent.y * t / sqrt(1.0 + uLensContent.z - t * t);
@@ -134,14 +116,13 @@ vec3 glass(vec2 q) {
 	return colour;
 }
 
-// How much of the lifted lens's veil lies over a point: away is how far
-// outside the lens it is (negative inside).
+// The lifted lens's veil over a point: away is how far outside the lens it is (negative inside).
 float veil(float away) {
 	if (away < 0.0) return mix(uVeil.z, uVeil.y, smoothstep(0.0, uVeilReach.x, -away));
 	return uVeil.w * exp(-pow(away / uVeilReach.y, uVeilReach.z));
 }
 
-// How far a point is outside the light a finger puts in the glass (inside, less than nothing).
+// How far a point is outside the light a finger puts in the glass (negative inside).
 float glowEdge(vec2 q) {
 	return capsule(q - vec2(uGlow.x, uBar.y + uBar.w * 0.5), uGlow.yz);
 }
@@ -167,9 +148,8 @@ vec4 through(vec2 q) {
 	return vec4(colour, on);
 }
 
-// How much ink the tabs put on a point of the platter: as on the bar
-// (chosen 0) or as under the selection (1), where under the lifted lens
-// each tab is enlarged about its own middle.
+// The tabs' ink at a point of the platter: as on the bar (chosen 0) or as under
+// the selection (1), where under the lifted lens each tab is enlarged about its middle.
 float ink(vec2 q, float magnify, float chosen) {
 	vec2 local = q - uBar.xy;
 	if (magnify != 1.0) {
@@ -207,13 +187,10 @@ void main() {
 	vec3 lensShape = shape(lensLocal, uLens.zw);
 	float onLens = clamp(0.5 - lensShape.x * px, 0.0, 1.0);
 
-	// The colour is kept multiplied by the alpha, as the canvas takes it:
-	// the shadow is black, so it adds alpha alone, and what lies over it
-	// (the bar, the lens) is mixed in by how much of the pixel it covers.
+	// The colour is kept multiplied by the alpha, as the canvas takes it: the black shadow adds alpha alone.
 	vec3 colour = vec3(0.0);
 	float alpha = 0.0;
 
-	// The bar's shadow: its own shape, blurred and a little lower.
 	float shade = capsule(barLocal - vec2(0.0, uShadow.z), barHalves);
 	alpha = uShadow.x * (1.0 - blurred(shade / uShadow.y));
 
@@ -232,13 +209,11 @@ void main() {
 	if (onLens > 0.0) {
 		float depth = -lensShape.x;
 		vec2 way = lensShape.yz;
-		// The way the lens bends: between the way out of the capsule and the
-		// way out of the oval it holds.
+		// The lens bends between the way out of the capsule and the way out of the oval it holds.
 		vec2 oval = normalize(lensLocal / (uLens.zw * uLens.zw) + vec2(1e-6));
 		vec2 bend = normalize(mix(way, oval, uLensBend));
 
-		// At rest the lens is a flat capsule on the bar, filled; under a
-		// finger the fill goes, and comes back when it has sunk again.
+		// At rest the lens is a flat capsule on the bar, filled.
 		vec3 flat_ = vec3(0.0);
 		if (uLift < 1.0) {
 			vec3 under = bare(q);
@@ -247,9 +222,7 @@ void main() {
 			flat_ = mix(under, grey * uPill.x + uPill.y + (under - grey) * uPill.z, uFill);
 		}
 
-		// Lifted, it is glass: it shows what is behind it from further out,
-		// more so toward its rim, and near the rim spreads it into a
-		// spectrum along the rim, red to one side and blue to the other.
+		// Lifted, it is glass: what is behind is seen from further out, and near the rim spread into a spectrum along it.
 		vec3 lifted = vec3(0.0);
 		if (uLift > 0.0) {
 			// How far out depends on how deep in the lens's box a point is,
@@ -281,18 +254,15 @@ void main() {
 			lifted = mix(inner.rgb, seen, ring);
 			// The lens's own veil of light lies on the glass, not on the page.
 			lifted = mix(lifted, vec3(uVeil.x), veil(glowEdge(q)) * uGlow.w * mix(inner.a, straight.a, ring.g));
-			// It is glass before the capsule's fill has gone, and still glass
-			// as the fill comes back.
+			// It is glass before the capsule's fill has gone, and still glass as the fill comes back.
 			float tone = dot(lifted, LUMA);
 			lifted = mix(lifted, tone * uPill.x + uPill.y + (lifted - tone) * uPill.z, uFill);
 		}
 		vec3 lens = mix(flat_, lifted, uLift);
 
-		// The tabs in the tint, seen from further in: the rim mirrors and
-		// squeezes them. Red, green and blue are three pictures of them a
-		// little apart, each spread thin over a few steps: red further out
-		// and up, blue further in and down. A step moves the whole picture,
-		// so each is bent by the glass where it is taken from.
+		// The tabs in the tint, seen from further in. Red, green and blue are three
+		// pictures of them a little apart: red further out and up, blue further in and
+		// down. A step moves the whole picture, so each is bent where it is taken from.
 		float magnify = 1.0 + (uMagnify - 1.0) * uLift;
 		float apart = uLensChroma.x * clamp(1.0 - depth / uLensChroma.y, 0.0, 1.0) * uLift;
 		vec3 marks = vec3(0.0);
@@ -313,14 +283,13 @@ void main() {
 		}
 		lens = mix(lens, selected(lens), marks);
 
-		// The lit rim of the lifted lens: a hairline of white, half a point in.
-		// Above and below it is tinged green, as light spread by a prism is.
+		// The lit rim of the lifted lens: a hairline of white, half a point in,
+		// tinged green above and below, as light spread by a prism is.
 		float line = exp(-pow((depth - uLensLight.y) / 0.38, 2.0));
 		float upright = way.y * way.y;
 		vec3 glint = mix(vec3(1.0), uLensGlint.rgb, upright);
 		float lightness = uLensLight.x * lit(way) + uLensLight.z + uLensGlint.a * upright;
-		// It takes some of the colour of what is under it: less of the
-		// colours that has less of.
+		// It takes some of the colour of what is under it: less of the colours that has less of.
 		vec3 lacking = max(lens.r, max(lens.g, lens.b)) - lens;
 		lens = mix(lens, vec3(1.0) - uLensHue * lacking, uLensOn * line * lightness * glint);
 

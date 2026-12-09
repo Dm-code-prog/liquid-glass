@@ -1,14 +1,13 @@
 /**
- * The tab bar alone on a page, for the pixel tests and the benchmarks
- * (`README.md` beside this file). The address says what to show:
- *
- *   ?bg=<name>      a calibration picture from `backgrounds/` behind the bar
+ * The tab bar alone on a page, for the pixel tests and the benchmarks.
+ * The address says what to show:
+ *   ?bg=<name>      a picture from `backgrounds/` behind the bar
  *   ?ground=<css>   or a flat colour
  *   ?tab=<0..3>     the selected tab
  *   ?scheme=dark|light
  *   ?names=a|b|c|d  the tabs' names, when not the English ones
  *   ?mark=<name>    a picture from `marks/` in place of every symbol
- *   ?tint=<rrggbb>  the tint, when not the app's
+ *   ?tint=<rrggbb>  the tint
  *   ?worker=0       draw on the page, where the tests can step the clock
  *   ?hold=<points>  a finger held that far along the bar (with worker=0)
  *   ?drag=<points>  and then dragged to there
@@ -57,8 +56,6 @@ const SYMBOLS: [string, number][] = [
 const picked: number[] = [];
 const again: number[] = [];
 
-// The bar is made as any page makes it; the tests then reach behind it,
-// to the glass, for what a page has no need of.
 const tabBar = createTabBar(nav, {
 	tabs: NAMES.map((label, index) => ({
 		label,
@@ -77,12 +74,6 @@ const tabBar = createTabBar(nav, {
 const bar = glassOf(tabBar)!;
 if (query.has('beat')) bar.setBeat(query.get('beat') === '1');
 
-/**
- * The bar as drawn, against a picture of Apple's (a strip of a screenshot,
- * from 764 points down): the mean and the greatest difference over the
- * bar's own pixels, with the names' rows left out when `names` is false.
- * Only with `?worker=0`, where the page holds the canvas.
- */
 const references = new Map<string, Promise<Uint8ClampedArray>>();
 function reference(url: string) {
 	let wait = references.get(url);
@@ -101,6 +92,10 @@ function reference(url: string) {
 	return wait;
 }
 const scratch = new OffscreenCanvas(1, 1);
+/**
+ * The bar as drawn against a picture of Apple's (a strip of a screenshot from 764
+ * points down). Only with `?worker=0`, where the page holds the canvas.
+ */
 async function compare(
 	url: string,
 	changes?: Record<string, Record<string, unknown>>,
@@ -110,7 +105,6 @@ async function compare(
 ) {
 	if (changes) {
 		tune(changes);
-		// The page is looked at again, with the new numbers.
 		bar.repaint();
 		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 	}
@@ -156,11 +150,8 @@ async function compare(
 }
 
 /**
- * The bar's edge against a picture of Apple's: the pixels the bar or the
- * lens covers only in part, which `compare` leaves out, laid over the page
- * as the screen lays them. A pixel is of the edge where the canvas is
- * neither clear nor whole and more than the shadow alone would make it
- * (a quarter); the rest of what is not whole is the shadow.
+ * As `compare`, for the pixels the bar or the lens covers only in part, which it
+ * leaves out: over a quarter covered is the edge, less is the shadow alone.
  */
 async function edge(url: string) {
 	const theirs = await reference(url);
@@ -183,8 +174,7 @@ async function edge(url: string) {
 	const ours = ctx.getImageData(0, 0, 1206, 330).data;
 	const sums = { edge: 0, shadow: 0 };
 	const counts = { edge: 0, shadow: 0 };
-	// The reference app's picture ends where it was raised to: below it is
-	// the app's own ground, not the page's.
+	// Below where the reference app's raised picture ends is the app's own ground, not the page's.
 	const end = 328 - Number(query.get('raise') ?? 0);
 	for (let row = 0; row < end; row++) {
 		const y = row - 9;
@@ -210,10 +200,8 @@ async function edge(url: string) {
 	};
 }
 
-// A finger put down and kept there: the lens lifts and comes under it.
 if (query.get('hold')) {
 	bar.engine?.receive({ type: 'down', at: Number(query.get('hold')) });
-	// And dragged from there, in a few steps, as a finger moves.
 	if (query.get('drag')) {
 		const from = Number(query.get('hold'));
 		const to = Number(query.get('drag'));
@@ -226,7 +214,6 @@ if (query.get('hold')) {
 	for (let n = 0; n < 80; n++) bar.engine?.advance(0.1);
 }
 
-/** For the benchmarks: the milliseconds one copy of the page under the bar takes, over `times` copies. */
 function copyTime(times: number) {
 	const box = nav.getBoundingClientRect();
 	const area = new DOMRect(box.left - 32, box.top - 24, box.width + 64, box.height + 58);
@@ -242,7 +229,6 @@ function copyTime(times: number) {
 	return took;
 }
 
-/** For the benchmarks: the bar's frame drawn `times` times, each waited for: milliseconds each. */
 function drawTime(times: number) {
 	const engine = bar.engine!;
 	const took: number[] = [];
@@ -255,7 +241,6 @@ function drawTime(times: number) {
 	return took;
 }
 
-/** Keeps the page's thread busy, as a heavy page would. */
 function block(milliseconds: number) {
 	const until = performance.now() + milliseconds;
 	while (performance.now() < until);
@@ -263,10 +248,8 @@ function block(milliseconds: number) {
 
 type Touch = { t: number; type: 'down' | 'move' | 'up' | 'follow'; at?: number };
 /**
- * For the film tests: a gesture played by hand (the engine's own clock is
- * stopped), and the bar as drawn at each of `times`, laid over the page's
- * colour as a strip of a screenshot from 764 points down, as PNG in base64.
- * A `follow` touch is the carousel coming to rest on a tab, as the app's does.
+ * For the film tests: a gesture played by hand (the engine's own clock is stopped), and the
+ * bar at each of `times` as PNG in base64. A `follow` touch is the carousel at rest on a tab.
  */
 async function film(touches: Touch[], times: number[], hz = 240) {
 	const engine = bar.engine!;
@@ -322,8 +305,6 @@ Object.assign(window, {
 	film
 });
 
-// On a phone there is no console to read: the page says how the bar is
-// drawn, and how many frames each second of touching it drew.
 if (query.get('show')) {
 	const note = document.createElement('pre');
 	note.style.cssText =

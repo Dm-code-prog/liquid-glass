@@ -1,10 +1,6 @@
 /**
- * Draws the tab bar: one rectangle the size of the stage, every pixel of
- * it worked out by `shader.ts`. It is given the page behind the bar as a
- * picture (frosted here, once for each picture) and the tabs' symbols and
- * names as three more.
- *
- * It asks nothing of the page, so it runs in a worker as well as on it.
+ * Draws the tab bar: one rectangle the size of the stage, every pixel of it worked out by
+ * `shader.ts`. It asks nothing of the page, so it runs in a worker as well as on it.
  */
 import { createFrost } from '../core/frost.ts';
 import { createSurface, type Picture } from '../core/gl.ts';
@@ -29,7 +25,6 @@ export type Box = [x: number, y: number, width: number, height: number];
 export type Scene = {
 	/** The bar at rest, on the stage (points). */
 	bar: Box;
-	/** How many tabs there are. */
 	count: number;
 	/** The bar's scale about its middle, and how far it has moved. */
 	scale: number;
@@ -59,13 +54,11 @@ export type Renderer = ReturnType<typeof createRenderer>;
 /** The frosted copy is kept at one texel a point: the blur leaves nothing finer. */
 const FROST = 1;
 
-/** The three pictures of the tabs, as the shader names them. */
 const ITEMS = ['uItems', 'uItemsSelected', 'uItemsLarger'] as const;
 
 /**
- * The share of red, green and blue each of the shader's thirteen steps
- * gives: each colour a bell round its own place (`OPTICS.hues`), red's out
- * from green's and blue's in.
+ * The share of red, green and blue each of the shader's thirteen steps gives:
+ * each colour a bell round its own place (`OPTICS.hues`).
  */
 function spectrum([red, blue, spread]: readonly number[]) {
 	const shares: number[] = [];
@@ -106,9 +99,8 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 	}
 
 	/**
-	 * The tabs' symbols and names, ink in the alpha, over the bar's box:
-	 * as they are on the bar, as the selected tab is drawn, and that drawn
-	 * finer for the tab under the lifted lens.
+	 * The tabs' symbols and names, ink in the alpha, over the bar's box: as on the
+	 * bar, as the selected tab is drawn, and that drawn finer for the lifted lens.
 	 */
 	function setItems(pictures: readonly Picture[]) {
 		pictures.forEach((picture, index) => surface.upload(items[index], picture));
@@ -127,7 +119,6 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.set('uRes', canvas.width, canvas.height);
 		bar.set('uDpr', dpr);
 
-		// Where things are.
 		bar.set('uBar', ...scene.bar);
 		bar.set('uPlatter', scene.scale, scene.shift, 0);
 		bar.set('uLens', ...scene.lens);
@@ -147,7 +138,6 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.set('uPageRect', ...scene.page);
 		bar.set('uHasPage', hasPage ? 1 : 0);
 
-		// How the glass looks over this page.
 		bar.set('uAdd', look.add, look.add, look.add);
 		bar.set('uGain', look.gain);
 		bar.set('uChroma', look.chroma);
@@ -160,7 +150,6 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.set('uShadow', look.shadow, SHADOW.sigma, SHADOW.drop);
 		bar.set('uPress', scene.press * PRESSED.light, scene.press * PRESSED.chroma);
 
-		// The optics, as measured.
 		bar.set('uBarWarp', ...OPTICS.bar);
 		bar.set('uLensContent', ...OPTICS.content);
 		bar.set('uLensBackdrop', ...OPTICS.backdrop);

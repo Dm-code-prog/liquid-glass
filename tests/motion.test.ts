@@ -16,7 +16,7 @@ const tab = (index: number) => middle(LAYOUT, index);
 const rms = (values: number[]) =>
 	Math.sqrt(values.reduce((sum, v) => sum + v * v, 0) / values.length);
 
-/** How far the model is from Apple's bar over a gesture, in points (root mean square). */
+/** How far the model is from Apple's bar over a gesture, in points. */
 function against(name: string, until = Infinity) {
 	const one = gesture(name);
 	const samples = one.samples.filter((sample) => sample.t <= until);
@@ -47,7 +47,6 @@ test('a tap: the lens flies to the tab as Apple’s does, and the bar swells and
 	assert.deepEqual(picked, [2]);
 	assert.ok(rms(off.x) < 7, `lens place ${rms(off.x).toFixed(2)}`);
 	assert.ok(rms(off.swell) < 1, `swell ${rms(off.swell).toFixed(2)}`);
-	// The landing: the capsule comes back as wide as the lens was, about 120 points, and springs to 95.
 	const landing = samples
 		.map((sample, n) => ({ sample, frame: frames[n] }))
 		.filter(({ sample }) => sample.t > 0.2 && sample.w !== undefined);
@@ -71,7 +70,6 @@ test('a press beside a tab’s middle: the lens goes to the middle, swings out o
 	assert.ok(rms(off.x) < 7, `lens place ${rms(off.x).toFixed(2)}`);
 	assert.ok(rms(off.h) < 2.5, `lens height ${rms(off.h).toFixed(2)}`);
 	assert.ok(rms(off.swell) < 1, `swell ${rms(off.swell).toFixed(2)}`);
-	// Once it has arrived: thin and tall, and from there slowly back, as Apple's.
 	const arrived = samples
 		.map((sample, n) => ({ sample, frame: frames[n] }))
 		.filter(({ sample }) => sample.t > 0.48 && sample.w !== undefined);
@@ -79,7 +77,6 @@ test('a press beside a tab’s middle: the lens goes to the middle, swings out o
 	const width = rms(arrived.map(({ sample, frame }) => frame.w - sample.w!));
 	assert.ok(width < 2, `width once arrived ${width.toFixed(2)}`);
 
-	// The finger is 30 points right of the third tab's middle: the lens is on the middle.
 	const motion = createMotion(LAYOUT, 0, () => {});
 	motion.down(tab(2) + 30);
 	const full = LAYOUT.buttons[2].width + 2 * LENS.lift;
@@ -97,7 +94,6 @@ test('a press beside a tab’s middle: the lens goes to the middle, swings out o
 		`it does not swing wide again: ${Math.max(...after).toFixed(2)}`
 	);
 	assert.ok(Math.abs(after.at(-1)!) < 0.3, 'and is at rest three seconds in');
-	// Dragged from there, it keeps as far from the finger as it was.
 	motion.move(tab(2) + 20);
 	for (let n = 0; n < 240; n++) motion.advance(1 / 120);
 	assert.ok(
@@ -124,10 +120,9 @@ test('a steady drag: the lens keeps a little behind the finger, and the bar goes
 });
 
 /**
- * Apple's taps, filmed with the finger's own times (`tap-…`): from which tab
- * to which, and how long the finger was down. When the finger came down is
- * known to a frame of the film, so the model is read at the best of five
- * moments within one either way.
+ * Apple's taps, filmed with the finger's own times (`tap-…`). When the finger came
+ * down is known only to a frame of the film, so the model is read at the best of
+ * five moments within one either way.
  */
 const TAPS = gestures.filter((one) => one.name.startsWith('tap-'));
 const SHIFTS = [-1 / 60, -1 / 120, 0, 1 / 120, 1 / 60];
@@ -194,9 +189,8 @@ test('after a tap the capsule comes back as wide as the lens was, and springs to
 });
 
 /**
- * Apple's bar with the Russian names, whose tabs are unequal: 83 1/3, 119,
- * 82 and 96 points wide. The finger's times in these films are not known:
- * they are set where the bar's swelling and the lens's place fit best.
+ * Apple's bar with the Russian names, whose tabs are unequal. The finger's times in these
+ * films are not known: they are set where the bar's swelling and the lens's place fit best.
  */
 const RU = layoutOf('ru');
 const ru = (index: number) => middle(RU, index);
@@ -211,14 +205,12 @@ for (const one of gestures.filter((one) => one.name.startsWith('ru-tap-'))) {
 		);
 		assert.deepEqual(best.picked, [index]);
 		assert.ok(rms(best.x) < 7, `lens place ${rms(best.x).toFixed(2)}`);
-		// The lens changes width on its way: narrower at once, wider only over the wider tab.
 		assert.ok(rms(best.w) < 5.5, `lens width ${rms(best.w).toFixed(2)}`);
 		assert.ok(rms(best.swell) < 1.4, `swell ${rms(best.swell).toFixed(2)}`);
 		assert.ok(
 			Math.abs(best.out) < 0.05,
 			`the lens goes out ${(best.out * 1000).toFixed(0)} ms off`
 		);
-		// The capsule that comes back springs to its tab's width.
 		const last = Math.max(...best.samples.filter((sample) => sample.lit).map((sample) => sample.t));
 		const landing = best.samples
 			.map((sample, n) => ({ sample, frame: best.frames[n] }))
@@ -255,7 +247,7 @@ test('a flick to the right widens the lens and then thins it; one to the left, t
 });
 
 test('unequal tabs: a touch is on the first button it lies in, and all over its own on the selected one', () => {
-	// Along Apple's bar with the Russian names: which tab was selected, where it was tapped, what was picked.
+	// Measured along Apple's bar with the Russian names.
 	for (const [selected, at, expected] of [
 		[3, 263, 3],
 		[3, 259, 2],
@@ -274,7 +266,6 @@ test('unequal tabs: a touch is on the first button it lies in, and all over its 
 		assert.equal(motion.frame().x, ru(expected));
 		assert.equal(motion.frame().halfWidth * 2, RU.buttons[expected].width);
 	}
-	// Pressed on its own tab and dragged over the next one's button, the lens is still its own tab's.
 	const picked: number[] = [];
 	const motion = createMotion(RU, 1, (index) => picked.push(index));
 	motion.down(95);
@@ -304,14 +295,12 @@ test('unequal tabs: under a finger the lens takes the width of the tab the finge
 });
 
 test('unequal tabs: a lens that flies is narrow at once, and wider only once it is over the wider tab', () => {
-	// From the first tab to the second, the widest: no wider until it has left its own button.
 	const wider = run(0, [{ t: 0, type: 'down', at: ru(1) }], 2, 'ru');
 	const edge = RU.buttons[0].x + RU.buttons[0].width;
 	const before = wider.frames.filter((frame) => frame.x < edge);
 	assert.ok(before.length > 10);
 	assert.ok(before.every((frame) => Math.abs(frame.wide - RU.buttons[0].width) < 0.01));
 	assert.ok(Math.abs(wider.at(2).wide - RU.buttons[1].width) < 0.05);
-	// From the second to the fourth, narrower: narrowing from the start, and never wider again.
 	const narrower = run(1, [{ t: 0, type: 'down', at: ru(3) }], 2, 'ru');
 	assert.ok(narrower.at(0.06).wide < RU.buttons[1].width - 5, `${narrower.at(0.06).wide}`);
 	narrower.frames.forEach((frame, n) => {
@@ -359,22 +348,17 @@ test('a tap, step by step: glass at once, large later, its rim out all at once, 
 		3
 	);
 	assert.deepEqual(picked, [2]);
-	// Glass before it is large, and its fill gone soon after.
 	assert.ok(at(0.04).glass > 0.5 && at(0.04).lift < 0.5, `${at(0.04).glass} ${at(0.04).lift}`);
 	assert.ok(at(0.08).fill < 0.25, `${at(0.08).fill}`);
 	assert.ok(at(0.2).lift > 0.95 && at(0.2).rim > 0.95 && at(0.2).fill < 0.01);
-	// It stays glass until after it has arrived, however short the tap.
 	const out = LINGER.base + LINGER.tab * 2;
 	assert.ok(at(out - 0.01).rim > 0.95, 'lit until then');
 	assert.ok(Math.abs(at(out - 0.01).x - tab(2)) < 12, 'and nearly there');
-	// The rim goes in a frame or two; the glass is bare a moment more.
 	assert.ok(at(out + 0.03).rim < 0.2, `${at(out + 0.03).rim}`);
 	assert.ok(at(out + 0.03).fill < 0.05 && at(out + 0.03).glass > 0.9);
-	// The fill comes back in two steps: most of it, then the rest.
 	assert.ok(Math.abs(at(out + 0.1).fill - LENS.half) < 0.1, `${at(out + 0.1).fill}`);
 	assert.ok(at(out + 0.25).fill > 0.95, `${at(out + 0.25).fill}`);
 	assert.ok(at(out + 0.25).glass < 0.1);
-	// Nothing jumps on the way: no frame is far from the one before.
 	frames.forEach((frame, n) => {
 		if (!n) return;
 		const before = frames[n - 1];
@@ -443,7 +427,6 @@ test('a tap answered by the carousel coming to the tab does not cut the flight s
 	motion.down(tab(3));
 	motion.advance(0.03);
 	motion.up();
-	// The page shows the picked card at once, and says so.
 	motion.follow(picked[0], false);
 	motion.advance(0.05);
 	const early = motion.frame();
@@ -519,7 +502,6 @@ test('a tap on the selected tab picks nothing, and says the tab was tapped again
 	assert.deepEqual(picked, []);
 	assert.deepEqual(again, [2]);
 	assert.ok(motion.still);
-	// Taken to another tab and brought back, it is let go on its own tab all the same.
 	motion.down(tab(2));
 	motion.move(tab(0));
 	motion.advance(0.2);
@@ -528,7 +510,6 @@ test('a tap on the selected tab picks nothing, and says the tab was tapped again
 	motion.up();
 	settle(motion);
 	assert.deepEqual([picked, again], [[], [2, 2]]);
-	// A tab picked is not a tab tapped again; the next tap on it is.
 	motion.down(tab(1));
 	motion.advance(0.05);
 	motion.up();
@@ -539,7 +520,6 @@ test('a tap on the selected tab picks nothing, and says the tab was tapped again
 	motion.up();
 	settle(motion);
 	assert.deepEqual([picked, again], [[1], [2, 2, 1]]);
-	// A touch taken away says nothing.
 	motion.down(tab(1));
 	motion.advance(0.05);
 	motion.cancel();
@@ -579,13 +559,12 @@ test('a tab selected from outside while a finger holds the lens is what the fing
 			(index) => picked.push(index),
 			(index) => again.push(index)
 		);
-	// The finger lets go where it came down, on what is no longer the selected tab: that is a pick.
+	// Let go where it came down, on what is no longer the selected tab: that is a pick.
 	let motion = make();
 	motion.down(tab(0));
 	motion.follow(3, true);
 	motion.up(tab(0));
 	assert.deepEqual([picked, again], [[0], []]);
-	// The touch is taken away: the lens goes to the tab selected meanwhile.
 	motion = make();
 	motion.down(tab(0));
 	motion.follow(3, true);

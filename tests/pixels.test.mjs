@@ -1,12 +1,10 @@
-// The bar as drawn against photographs of Apple's own, pixel by pixel
-// (README.md beside this file says how the photographs were made).
+// The bar as drawn against photographs of Apple's own, pixel by pixel (see README.md here).
 import { test as run, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { serve, chrome, open, hasSymbols } from './serve.mjs';
 
-// Apple's bar was photographed with Apple's symbols: without them here
-// (README.md beside this file) there is nothing to compare, and the tests are skipped.
+// Without Apple's symbols here there is nothing to compare with its bar: the tests are skipped.
 const test = hasSymbols ? run : run.skip;
 
 const read = (name) =>
@@ -18,12 +16,9 @@ const dragged = read('dragged.json');
 const rim = read('rim.json');
 
 /**
- * The most a case may differ from Apple's, as the mean over the bar's
- * pixels of the greatest difference of red, green and blue (of 255).
- * A sawtooth of hard edges under frosted glass is the one hard case, and
- * tabs bent at the lens's rim another: a third of a point out of place
- * there is a hard edge missed. The same goes for the thin line that stands
- * for every symbol in the rim's calibration.
+ * The most a case may differ from Apple's: the mean over the bar's pixels of the greatest
+ * difference of red, green and blue (of 255). The sawtooth, the tabs bent at the lens's rim
+ * and the rim's thin line get more: a third of a point out of place is a hard edge missed.
  */
 const LIMIT = {
 	rest: 4,
@@ -38,8 +33,7 @@ const LIMIT = {
 	draggedMean: 16,
 	rim: 24,
 	rimMean: 14.5,
-	// The pixels the bar or the lens covers only in part, and its shadow:
-	// the means over each set of cases, and the worst case of any.
+	// Pixels covered only in part, and the shadow: the worst case, and the means over each set.
 	edge: 39,
 	edgeMean: { rest: 12, languages: 7, held: 20, dragged: 19.5 },
 	shadowMean: 0.9
@@ -57,7 +51,6 @@ after(async () => {
 	await server?.close();
 });
 
-/** The harness's address for a case. */
 function queryOf(one) {
 	const query = { bg: one.bg, tab: one.tab, scheme: one.scheme, worker: 0, raise: 32 };
 	if (one.hold !== undefined) query.hold = one.hold;

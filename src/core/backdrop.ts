@@ -1,22 +1,10 @@
 /**
- * A copy of the page under a piece of glass, painted into a canvas: glass
- * bends and frosts what is behind it, and a page cannot be read back from
- * the screen, so it is drawn again from the DOM.
- *
- * The copy is painted in DOM order: solid and vertical gradient
- * backgrounds, images (as `object-fit` lays them out, greyed or dimmed as
- * their `filter` says), canvases, and text, word by word in its own font.
- * Not everything a browser can draw is copied (borders, line art and
- * shadows are left out); behind frosted, bent glass that is not missed.
- *
- * A picture from another site, shown without that site's leave to read it
- * (CORS), is left out: one such picture in the copy and the browser lets
- * nobody read the copy again.
+ * A copy of the page under a piece of glass, drawn again from the DOM: it
+ * cannot be read back from the screen. Borders, line art and shadows are left out.
  */
 
 import { transparent } from './colour.ts';
 
-/** A canvas's drawing context, on the page or off it. */
 export type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 type Rect = { left: number; top: number; right: number; bottom: number };
@@ -28,7 +16,6 @@ const meets = (a: Rect, b: Rect) =>
 function gradient(ctx: Context2D, value: string, box: DOMRect): CanvasGradient | null {
 	const inner = value.match(/^linear-gradient\((.*)\)$/)?.[1];
 	if (!inner) return null;
-	// Split on commas outside parentheses.
 	const parts: string[] = [];
 	let depth = 0;
 	let start = 0;
@@ -41,8 +28,7 @@ function gradient(ctx: Context2D, value: string, box: DOMRect): CanvasGradient |
 		}
 	}
 	parts.push(inner.slice(start).trim());
-	// The first part may say which way the gradient runs, and in which
-	// colour space it is mixed (`to bottom in oklab`): only downwards is copied.
+	// The first part may be a direction (`to bottom in oklab`): only downwards is copied.
 	if (/^(to |-?[\d.]+(deg|grad|rad|turn)|in )/.test(parts[0])) {
 		const way = parts[0].replace(/\s*\bin\s.*$/, '');
 		if (way && way !== 'to bottom' && way !== '180deg') return null;
@@ -51,7 +37,7 @@ function gradient(ctx: Context2D, value: string, box: DOMRect): CanvasGradient |
 	const fill = ctx.createLinearGradient(0, box.top, 0, box.bottom);
 	try {
 		parts.forEach((part, i) => {
-			// A stop is a colour and, after it, where it is: `rgb(0, 0, 0) 40%`.
+			// A stop: `rgb(0, 0, 0) 40%`.
 			const at = part.match(/\s(-?[\d.]+(?:%|px))$/)?.[1];
 			const colour = at ? part.slice(0, -at.length).trim() : part;
 			let offset = parts.length > 1 ? i / (parts.length - 1) : 0;
@@ -66,10 +52,7 @@ function gradient(ctx: Context2D, value: string, box: DOMRect): CanvasGradient |
 	return fill;
 }
 
-/**
- * Whether a picture may be copied. One from another site that was not
- * asked for with `crossorigin` would close the copy to reading.
- */
+/** A picture from another site without `crossorigin` would close the copy to reading (CORS). */
 function open(img: HTMLImageElement) {
 	if (img.crossOrigin !== null) return true;
 	try {
@@ -84,7 +67,7 @@ function open(img: HTMLImageElement) {
 const closed = new WeakSet<HTMLCanvasElement>();
 let probe: CanvasRenderingContext2D | null = null;
 
-/** Whether a canvas may be copied: tried on a canvas of one pixel, which is thrown away if it is closed by it. */
+/** Tried on a canvas of one pixel, thrown away if that closes it. */
 function readable(canvas: HTMLCanvasElement) {
 	if (closed.has(canvas)) return false;
 	probe ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -123,8 +106,7 @@ function picture(ctx: Context2D, img: HTMLImageElement, box: DOMRect) {
 		width,
 		height
 	);
-	// A picture greyed or dimmed by a CSS filter is copied so with blend
-	// modes: canvas filters are not on every engine.
+	// CSS filters are copied with blend modes: canvas filters are not on every engine.
 	const filter = getComputedStyle(img).filter;
 	const grey = Number(filter.match(/grayscale\(([\d.]+)\)/)?.[1] ?? 0);
 	const light = Number(filter.match(/brightness\(([\d.]+)\)/)?.[1] ?? 1);
@@ -162,9 +144,8 @@ function words(ctx: Context2D, node: Text, style: CSSStyleDeclaration, area: Rec
 }
 
 /**
- * Paints into `ctx` (whose canvas covers `area`, in viewport CSS pixels, at
- * `scale` canvas pixels to each) everything under `area` within `roots`,
- * but for `skip` (the glass itself) and what is in it.
+ * Paints into `ctx` everything under `area` (viewport CSS pixels, `scale`
+ * canvas pixels to each) within `roots`, but for `skip` (the glass) and what is in it.
  */
 export function paintBackdrop(
 	ctx: Context2D,
@@ -172,7 +153,7 @@ export function paintBackdrop(
 	roots: readonly Element[],
 	scale: number,
 	skip: Element,
-	/** The colour where nothing is drawn (the screen's own); clear without it. */
+	/** The colour where nothing is drawn; clear without it. */
 	ground?: string
 ) {
 	ctx.setTransform(scale, 0, 0, scale, -area.left * scale, -area.top * scale);
@@ -188,9 +169,7 @@ export function paintBackdrop(
 		right: area.right + 24,
 		bottom: area.bottom + 24
 	};
-	// A box that cuts off what runs out of it (a scroller, a carousel) cuts
-	// it off in the copy too. The page's own (`html`, `body`) do not: what
-	// they cut off is the screen's to cut.
+	// `html` and `body` do not clip the copy: what they cut off is the screen's to cut.
 	const page: Element[] = [document.documentElement, document.body];
 	let cut = 0;
 	const walk = (el: Element) => {
@@ -215,8 +194,7 @@ export function paintBackdrop(
 				ctx.fillStyle = style.backgroundColor;
 				ctx.fillRect(box.left, box.top, box.width, box.height);
 			}
-			// A gradient given a size of its own is a drawn line, not a fill:
-			// it is left out.
+			// A gradient with a size of its own is a drawn line, not a fill: left out.
 			if (style.backgroundImage.startsWith('linear-gradient') && style.backgroundSize === 'auto') {
 				const fill = gradient(ctx, style.backgroundImage, box);
 				if (fill) {
@@ -243,15 +221,11 @@ export function paintBackdrop(
 	try {
 		for (const root of roots) walk(root);
 	} finally {
-		// Whatever went wrong, the canvas is not left cut to some box.
 		while (cut-- > 0) ctx.restore();
 	}
 }
 
-/**
- * How light a part of the copy is: the mean of its pixels' brightness as
- * the screen encodes it (0 to 255). The box is in the canvas's own pixels.
- */
+/** Mean brightness (0 to 255, as the screen encodes it) of a box in the canvas's own pixels. */
 export function brightness(ctx: Context2D, x: number, y: number, width: number, height: number) {
 	const { data } = ctx.getImageData(x, y, Math.max(1, width), Math.max(1, height));
 	let sum = 0;

@@ -1,11 +1,6 @@
 /**
- * The tab bar's stylesheet: where the bar is, its tabs as links under the
- * glass, and the plain bar shown where glass cannot be drawn.
- *
- * Where the bar is put is a suggestion: those rules are inside `:where()`,
- * so they weigh nothing and any rule of the page's own wins over them.
- * What is inside the bar is the bar's: those rules weigh more than a
- * page's rules for its links and buttons do (`a:hover`, `button`).
+ * Where the bar is put is a suggestion: those rules are in `:where()`, so any rule of the
+ * page's wins. Inside the bar, the rules outweigh a page's own for its links and buttons.
  */
 import { ITEM } from './items.ts';
 import { BAR } from './metrics.ts';
@@ -42,8 +37,7 @@ export const STYLE = `
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* The tabs are what is read aloud and reached by keyboard; the glass,
-   drawn over them, is what is seen. */
+/* The tabs are read aloud and reached by keyboard; the glass over them is what is seen. */
 .liquid-glass-tab-bar > .liquid-glass-tab {
 	position: relative;
 	display: grid;
@@ -72,12 +66,10 @@ export const STYLE = `
 }
 
 .liquid-glass-tab-bar > .liquid-glass-tab:focus-visible {
-	/* The colour of the names on the glass as it is now, dark or light. */
 	outline: 2px solid var(--liquid-glass-ink, CanvasText);
 	outline-offset: -6px;
 }
 
-/* Under the glass each tab lies where it is drawn. */
 .liquid-glass-tab-bar[data-liquid-glass='on'] > .liquid-glass-tab {
 	position: absolute;
 	top: 0;
@@ -89,8 +81,7 @@ export const STYLE = `
 	forced-color-adjust: none;
 }
 
-/* Without glass: a plain bar in the page's own colours, its width shared
-   out equally, the selected tab on a capsule. */
+/* Without glass: a plain bar in the page's own colours. */
 .liquid-glass-tab-bar[data-liquid-glass='off'] {
 	background: var(--liquid-glass-plain, Canvas);
 	box-shadow:

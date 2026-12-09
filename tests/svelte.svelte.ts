@@ -1,7 +1,4 @@
-/**
- * The Svelte component on a page of its own, its properties held in state
- * the tests change (`wrappers.test.mjs`).
- */
+/** The Svelte component on a page of its own, for `wrappers.test.mjs`. */
 import { mount, unmount } from 'svelte';
 import { TabBar } from '../src/svelte/index.ts';
 import { made, NAMES, ready, tabsOf } from './wrapped.ts';

@@ -1,8 +1,6 @@
 /**
- * Tells glass when the page behind it may look different: it has
- * scrolled, the window is another size, a picture has loaded, or something
- * in the watched part of the document has changed. The glass then copies
- * the page again (`backdrop.ts`): once for a change, never on every frame.
+ * Tells glass when the page behind it may look different: a scroll, a resize,
+ * a picture loaded, or a change in the watched part of the document.
  */
 export function watchPage(changed: () => void, glass: Element) {
 	// What changes inside the glass itself is not behind it.
@@ -26,8 +24,7 @@ export function watchPage(changed: () => void, glass: Element) {
 					attributes: true
 				});
 			}
-			// A page turns dark or light by a class on its `html` or `body`,
-			// whatever part of it is watched.
+			// A page turns dark or light by a class on its `html` or `body`, whatever part is watched.
 			for (const whole of [document.documentElement, document.body]) {
 				if (!roots.some((root) => root.contains(whole))) {
 					mutations.observe(whole, { attributes: true });

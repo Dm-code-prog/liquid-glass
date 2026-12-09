@@ -1,5 +1,4 @@
-// The package as it is published: built (`scripts/build.mjs`), and the
-// same pages opened on what was built in place of the sources.
+// The package as published: the tests' pages opened on `dist/` in place of the sources.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +11,6 @@ let server;
 let browser;
 before(async () => {
 	execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: root, stdio: 'inherit' });
-	// Every `../src/<file>.ts` a page asks for is `dist/<file>.js`.
 	server = await serve({
 		alias: [{ find: /^\.\.\/src\/(.+)\.ts$/, replacement: `${root}dist/$1.js` }]
 	});

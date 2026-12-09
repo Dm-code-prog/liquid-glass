@@ -1,10 +1,5 @@
 'use client';
-/**
- * The tab bar for React: a `<nav>` handed to `createTabBar`, and told of
- * every property that changes. Anything else given (a class, a style,
- * `aria-label`) goes on the `<nav>`. It is written without JSX, so it
- * needs no build step of its own.
- */
+/** Written without JSX, so it needs no build step of its own. */
 import {
 	createElement,
 	forwardRef,
@@ -19,7 +14,7 @@ export type TabBarProps = TabBarOptions &
 	Omit<HTMLAttributes<HTMLElement>, keyof TabBarOptions | 'children'>;
 
 export type TabBarHandle = {
-	/** Looks at the page under the bar again: for what the bar cannot see change (a canvas, an animation). */
+	/** Looks at the page again: for what the bar cannot see change (a canvas, an animation). */
 	refresh(): void;
 };
 
@@ -39,7 +34,7 @@ export const TabBar = forwardRef<TabBarHandle, TabBarProps>(function TabBar(
 	},
 	ref
 ) {
-	// Every option, given or not: one left out goes back to what it is when not given.
+	// Every option, given or not: one left out goes back to its default.
 	const options: TabBarOptions = {
 		tabs,
 		selected,
@@ -55,14 +50,12 @@ export const TabBar = forwardRef<TabBarHandle, TabBarProps>(function TabBar(
 	const bar = useRef<Bar | null>(null);
 	const latest = useRef(options);
 
-	// After every render the bar is told the properties as they are now.
 	useEffect(() => {
 		latest.current = options;
 		bar.current?.update(options);
 	});
 
-	// Made once. Made again whenever a property changed, the bar would lose
-	// its lens in mid flight.
+	// Made once: made again whenever a property changed, the bar would lose its lens in mid flight.
 	useEffect(() => {
 		const made = createTabBar(host.current!, latest.current);
 		bar.current = made;
@@ -74,7 +67,7 @@ export const TabBar = forwardRef<TabBarHandle, TabBarProps>(function TabBar(
 
 	useImperativeHandle(ref, () => ({ refresh: () => bar.current?.refresh() }), []);
 
-	// The bar's own class is written here too: React writes the whole attribute whenever `className` changes.
+	// The bar's own class too: React writes the whole attribute whenever `className` changes.
 	return createElement('nav', {
 		...rest,
 		ref: host,

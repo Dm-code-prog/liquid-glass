@@ -1,5 +1,4 @@
-// The bar under a real pointer, in Chrome: what a touch picks, in the
-// worker and on the page, and what the bar falls back to.
+// The bar under a real pointer, in Chrome, drawn by the worker and by the page.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, chrome, open } from './serve.mjs';
@@ -171,7 +170,6 @@ test('a bar whose worker keeps its own beat draws while the page is busy', async
 	await page.mouse.down();
 	await page.waitForTimeout(100);
 	await page.mouse.move(tab(3), Y);
-	// The page's thread does nothing but spin for 300 ms while the lens flies.
 	const drawn = await page.evaluate(async () => {
 		await window.bar.counts();
 		window.block(300);
