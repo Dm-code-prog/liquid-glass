@@ -2,15 +2,21 @@
  * Tells glass when the page behind it may look different: a scroll, a resize,
  * a picture loaded, or a change in the watched part of the document.
  */
-export function watchPage(changed: () => void, glass: Element) {
+export function watchPage(
+	/** After a scroll and nothing else, with what scrolled: the document, or an element. */
+	changed: (scrolled?: EventTarget) => void,
+	glass: Element
+) {
 	// What changes inside the glass itself is not behind it.
 	const mutations = new MutationObserver((records) => {
 		if (records.some((record) => !glass.contains(record.target))) changed();
 	});
-	addEventListener('scroll', changed, { capture: true, passive: true });
-	addEventListener('resize', changed);
+	const scrolled = (event: Event) => changed(event.target ?? undefined);
+	const other = () => changed();
+	addEventListener('scroll', scrolled, { capture: true, passive: true });
+	addEventListener('resize', other);
 	// Pictures say they have loaded only to those listening on the way down.
-	addEventListener('load', changed, true);
+	addEventListener('load', other, true);
 
 	return {
 		/** Watches these parts of the document, in place of any watched before. */
@@ -33,9 +39,9 @@ export function watchPage(changed: () => void, glass: Element) {
 		},
 		stop() {
 			mutations.disconnect();
-			removeEventListener('scroll', changed, { capture: true });
-			removeEventListener('resize', changed);
-			removeEventListener('load', changed, true);
+			removeEventListener('scroll', scrolled, { capture: true });
+			removeEventListener('resize', other);
+			removeEventListener('load', other, true);
 		}
 	};
 }

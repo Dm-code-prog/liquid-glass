@@ -86,6 +86,8 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		return made;
 	});
 	let hasPage = false;
+	let held = { width: 1, height: 1, above: 0, below: 0, rows: 1 };
+	let part: [number, number, number] = [0, 1, 0];
 	let dpr = 1;
 
 	function resize(width: number, height: number, density: number) {
@@ -106,11 +108,30 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		pictures.forEach((picture, index) => surface.upload(items[index], picture));
 	}
 
-	/** The page behind the bar: a picture of the whole stage, `width` by `height` points. */
-	function setPage(picture: Picture, width: number, height: number) {
+	/**
+	 * The page behind the bar: a picture of the whole stage, `width` by `height` points,
+	 * and of `above` and `below` more of the page, for `slide`.
+	 */
+	function setPage(picture: Picture, width: number, height: number, above = 0, below = 0) {
 		surface.upload(page, picture);
 		hasPage = true;
-		frost.blur(page, width * FROST, height * FROST, OPTICS.blur * FROST);
+		held = { width, height, above, below, rows: picture.height };
+		slide(0);
+	}
+
+	/** The page has scrolled `by` points: the stage shows that much lower a part of its picture. */
+	function slide(by: number) {
+		if (!hasPage) return;
+		const whole = held.above + held.height + held.below;
+		const from = (held.above + Math.min(held.below, Math.max(-held.above, by))) / whole;
+		const share = held.height / whole;
+		part = [from, share, 0.5 / Math.max(1, held.rows * share)];
+		frost.blur(page, held.width * FROST, held.height * FROST, OPTICS.blur * FROST, [
+			0,
+			from,
+			1,
+			share
+		]);
 	}
 
 	function draw(scene: Scene) {
@@ -136,6 +157,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.setEach('uTabs', scene.tabs);
 		bar.set('uCount', scene.count);
 		bar.set('uPageRect', ...scene.page);
+		bar.set('uPagePart', ...part);
 		bar.set('uHasPage', hasPage ? 1 : 0);
 
 		bar.set('uAdd', look.add, look.add, look.add);
@@ -177,6 +199,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		resize,
 		setItems,
 		setPage,
+		slide,
 		draw,
 		finish: surface.finish,
 		get lost() {

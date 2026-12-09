@@ -5,7 +5,7 @@
  */
 import { resting, step, type Moving } from '../core/spring.ts';
 import type { Button } from './layout.ts';
-import { BAR, JELLY, LENS, LINGER, SPRINGS } from './metrics.ts';
+import { BAR, JELLY, LENS, LINGER, REST, SPRINGS } from './metrics.ts';
 
 export type Layout = { width: number; buttons: readonly Button[] };
 
@@ -304,20 +304,25 @@ export function createMotion(
 			const now = aloft ? Math.min(aim, buttons[over(x.value, -1)].width) : aim;
 			step(wide, now, aloft && now > wide.value ? SPRINGS.broaden : SPRINGS.breadth, h);
 		}
+		// Each spring is weighed by what it moves on the screen (`REST`).
+		const lain = (spring: Moving, at: number, points: number) =>
+			resting(spring, at, REST.place / points);
+		const out = (spring: Moving, at: number) => resting(spring, at, REST.light);
 		still =
 			!held &&
 			!glass &&
-			resting(x, target, 0.02) &&
-			resting(wide, rest, 0.02) &&
-			resting(press, 0, 0.0005) &&
-			resting(lift, 0, 0.0005) &&
-			resting(rim, 0, 0.0005) &&
-			resting(fill, 1, 0.0005) &&
-			resting(glow, 0, 0.0005) &&
-			resting(optic, 0, 0.0005) &&
-			resting(jelly, 0, 0.0005) &&
-			resting(squat, 0, 0.0005) &&
-			resting(lean, 0, 0.001);
+			lain(x, target, 1) &&
+			lain(wide, rest, 0.5) &&
+			lain(jelly, 0, rest / 2) &&
+			lain(squat, 0, LENS.height / 2) &&
+			lain(lift, 0, LENS.lift) &&
+			lain(press, 0, BAR.swell / 2) &&
+			lain(lean, 0, BAR.lean + BAR.widen / 2) &&
+			out(press, 0) &&
+			out(rim, 0) &&
+			out(fill, 1) &&
+			out(glow, 0) &&
+			out(optic, 0);
 		if (still) {
 			x.value = target;
 			wide.value = rest;

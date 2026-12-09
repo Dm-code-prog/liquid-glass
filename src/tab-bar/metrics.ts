@@ -61,6 +61,13 @@ export const LENS = {
 export const LINGER = { base: 0.207, tab: 0.0132, least: 0.008 };
 
 /**
+ * When the bar is at rest and need not be drawn again: nothing is `place` points from where
+ * it will lie (a spring that still swings is at most a quarter of a pixel of three to a point
+ * out), nor any light `light` of its whole (half a step of 255) from what it will be.
+ */
+export const REST = { place: 0.06, light: 0.002 };
+
+/**
  * The lens's jelly. Kept to a finger, speeding up to the right widens it and to the left
  * thins it: `pull` for each point a second a second, to at most `wide` or `thin`. Flying, it
  * is the other way round: `fly`, to at most `far`. It never shows more than `most`. `flown`,

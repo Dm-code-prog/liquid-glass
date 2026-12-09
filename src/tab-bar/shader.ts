@@ -27,6 +27,7 @@ uniform float uCount;
 uniform sampler2D uPage;   // the page behind, as it is
 uniform sampler2D uFrost;  // the same, blurred
 uniform vec4 uPageRect;    // the part of the stage those two cover
+uniform vec3 uPagePart;    // the part of the page's picture that is the stage: from how far down, how much, and half a row of it
 uniform sampler2D uItems;  // the tabs' symbols and names: ink in the alpha, 0..1
 uniform sampler2D uItemsSelected; // the same as the selected tab is drawn
 uniform sampler2D uItemsLarger; // and that drawn finer, for the lifted lens
@@ -86,7 +87,10 @@ vec2 pageUv(vec2 p) {
 }
 
 vec3 page(vec2 p) {
-	return texture2D(uPage, clamp(pageUv(p), 0.0, 1.0)).rgb;
+	vec2 uv = clamp(pageUv(p), 0.0, 1.0);
+	// The picture may be taller than the stage: past the part shown, its last row is.
+	uv.y = uPagePart.x + clamp(uv.y, uPagePart.z, 1.0 - uPagePart.z) * uPagePart.y;
+	return texture2D(uPage, uv).rgb;
 }
 
 // Apple lights a rim from the upper left and the lower right: brightest
@@ -95,11 +99,8 @@ float lit(vec2 way) {
 	return abs(way.x + way.y);
 }
 
-// The bar's glass at a point of the platter.
-vec3 glass(vec2 q) {
-	vec2 halves = uBar.zw * 0.5;
-	vec2 local = q - (uBar.xy + halves);
-	vec3 edge = shape(local, halves);
+// The bar's glass at a point of the platter, whose shape there is edge.
+vec3 glass(vec2 q, vec3 edge) {
 	float depth = -edge.x;
 	// The rim bends the page: at the very edge it shows what lies well inside.
 	float fall = pow(clamp(1.0 - depth / uBarWarp.x, 0.0, 1.0), uBarWarp.z);
@@ -130,10 +131,10 @@ float glowEdge(vec2 q) {
 // The platter with nothing on it: glass on the bar, the page beside it.
 vec3 bare(vec2 q) {
 	vec2 halves = uBar.zw * 0.5;
-	float edge = shape(q - (uBar.xy + halves), halves).x;
-	float on = clamp(0.5 - edge * uDpr * uPlatter.x, 0.0, 1.0);
+	vec3 edge = shape(q - (uBar.xy + halves), halves);
+	float on = clamp(0.5 - edge.x * uDpr * uPlatter.x, 0.0, 1.0);
 	vec3 colour = uHasPage > 0.5 ? page(toScreen(q)) : vec3(0.0);
-	if (on > 0.0) colour = mix(colour, glass(q), on);
+	if (on > 0.0) colour = mix(colour, glass(q, edge), on);
 	return colour;
 }
 
@@ -141,10 +142,10 @@ vec3 bare(vec2 q) {
 // the bar the page, a little dimmed. The fourth number says which: 1 glass.
 vec4 through(vec2 q) {
 	vec2 halves = uBar.zw * 0.5;
-	float edge = shape(q - (uBar.xy + halves), halves).x;
-	float on = clamp(0.5 - edge * uDpr * uPlatter.x, 0.0, 1.0);
+	vec3 edge = shape(q - (uBar.xy + halves), halves);
+	float on = clamp(0.5 - edge.x * uDpr * uPlatter.x, 0.0, 1.0);
 	vec3 colour = (uHasPage > 0.5 ? page(toScreen(q)) : vec3(0.0)) * uLensLight.w;
-	if (on > 0.0) colour = mix(colour, glass(q), on);
+	if (on > 0.0) colour = mix(colour, glass(q, edge), on);
 	return vec4(colour, on);
 }
 
@@ -180,8 +181,8 @@ void main() {
 
 	vec2 barHalves = uBar.zw * 0.5;
 	vec2 barLocal = q - (uBar.xy + barHalves);
-	float barEdge = shape(barLocal, barHalves).x;
-	float onBar = clamp(0.5 - barEdge * px, 0.0, 1.0);
+	vec3 barShape = shape(barLocal, barHalves);
+	float onBar = clamp(0.5 - barShape.x * px, 0.0, 1.0);
 
 	vec2 lensLocal = q - uLens.xy;
 	vec3 lensShape = shape(lensLocal, uLens.zw);
@@ -195,7 +196,7 @@ void main() {
 	alpha = uShadow.x * (1.0 - blurred(shade / uShadow.y));
 
 	if (onBar > 0.0) {
-		vec3 bar = glass(q);
+		vec3 bar = glass(q, barShape);
 		float away = max(lensShape.x, 0.0);
 		bar = mix(bar, vec3(uVeil.x), veil(glowEdge(q)) * uGlow.w);
 		bar *= 1.0 - uLensShade.x * exp(-away / uLensShade.y) * uLift;

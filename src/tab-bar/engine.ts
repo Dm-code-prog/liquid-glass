@@ -22,11 +22,14 @@ export type Inbound =
 	| ({ type: 'stage' } & Stage)
 	/** Three pictures: the tabs as they are on the bar, as the selected one is, and that enlarged. */
 	| { type: 'items'; pictures: Picture[] }
-	| { type: 'page'; picture: Picture; mean: number }
+	/** The page under the stage, and `above` and `below` (points) more of it. */
+	| { type: 'page'; picture: Picture; mean: number; above?: number; below?: number }
+	/** The page has scrolled `by` points since that picture: it is shown that much lower. */
+	| { type: 'slide'; by: number; mean: number }
 	| { type: 'look'; scheme: Variant; tint: Rgb }
 	| { type: 'calm'; calm: boolean }
-	/** Keep a 120 Hz beat of the engine's own, not the screen's frames. */
-	| { type: 'pace'; timer: boolean }
+	/** Keep a beat of the engine's own (120 Hz, or `hz`), not the screen's frames. */
+	| { type: 'pace'; timer: boolean; hz?: number }
 	/** In points along the bar. */
 	| { type: 'down' | 'move'; at: number }
 	| { type: 'up'; at?: number }
@@ -48,8 +51,6 @@ export type Outbound =
 export type Counts = { frames: number; spent: number; worst: number };
 
 export type Engine = ReturnType<typeof createEngine>;
-
-const TICK = 1000 / 120;
 
 /** Apple lays the resting capsule out on whole pixels: its left edge leaves the grid as it lifts. */
 function rested(frame: Frame, origin: number, dpr: number) {
@@ -85,6 +86,8 @@ export function createEngine(
 
 	let calm = false;
 	let timer = false;
+	/** A frame of the engine's own beat (milliseconds). */
+	let pulse = 1000 / 120;
 	let running = false;
 	let last = 0;
 	let due = 0;
@@ -174,7 +177,7 @@ export function createEngine(
 	function schedule() {
 		if (timer || typeof requestAnimationFrame === 'undefined') {
 			// Kept to the beat, so a late frame does not make the next one late.
-			due = Math.max(due + TICK, now());
+			due = Math.max(due + pulse, now());
 			setTimeout(tick, due - now());
 		} else requestAnimationFrame(tick);
 	}
@@ -220,7 +223,13 @@ export function createEngine(
 				break;
 			case 'page':
 				if (stage) {
-					renderer?.setPage(message.picture, stage.width, stage.height);
+					renderer?.setPage(
+						message.picture,
+						stage.width,
+						stage.height,
+						message.above,
+						message.below
+					);
 					wanted = message.mean;
 					if (!seen) {
 						// The first look at the page: the glass is at once what it should be.
@@ -233,6 +242,12 @@ export function createEngine(
 					dirty = true;
 				}
 				if ('close' in message.picture) message.picture.close();
+				break;
+			case 'slide':
+				if (!seen) break;
+				renderer?.slide(message.by);
+				wanted = message.mean;
+				dirty = true;
 				break;
 			case 'look':
 				scheme = message.scheme;
@@ -248,6 +263,7 @@ export function createEngine(
 				break;
 			case 'pace':
 				timer = message.timer;
+				pulse = 1000 / (message.hz ?? 120);
 				break;
 			case 'down':
 				motion?.down(message.at);

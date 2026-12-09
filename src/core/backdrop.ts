@@ -126,7 +126,7 @@ function picture(ctx: Context2D, img: HTMLImageElement, box: DOMRect) {
 
 function words(ctx: Context2D, node: Text, style: CSSStyleDeclaration, area: Rect) {
 	const text = node.data;
-	if (!text.trim()) return;
+	if (!text.trim()) return false;
 	ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 	ctx.fillStyle = style.color;
 	ctx.textBaseline = 'middle';
@@ -141,7 +141,20 @@ function words(ctx: Context2D, node: Text, style: CSSStyleDeclaration, area: Rec
 		if (!box.width || !meets(box, area)) continue;
 		ctx.fillText(match[0], box.left, box.top + box.height / 2, box.width + 1);
 	}
+	return true;
 }
+
+/** Asked of a copy as it is drawn: would the same picture, moved, do once the page has scrolled? */
+export type Made = {
+	/** What scrolls: an element, or the document (null). */
+	scroller: Element | null;
+	/**
+	 * Left true where all that was drawn moves with the scroll: nothing outside what
+	 * scrolls, nor held to the screen (`fixed`, `sticky`). One colour over the whole
+	 * copy is let be: it is the same picture wherever it lies.
+	 */
+	rigid: boolean;
+};
 
 /**
  * Paints into `ctx` everything under `area` (viewport CSS pixels, `scale`
@@ -154,7 +167,10 @@ export function paintBackdrop(
 	scale: number,
 	skip: Element,
 	/** The colour where nothing is drawn; clear without it. */
-	ground?: string
+	ground?: string,
+	/** Only these elements are gone through (`watchNear` tells which may show); all of them without it. */
+	only?: ReadonlySet<Element> | null,
+	made?: Made
 ) {
 	ctx.setTransform(scale, 0, 0, scale, -area.left * scale, -area.top * scale);
 	ctx.clearRect(area.left, area.top, area.width, area.height);
@@ -172,17 +188,29 @@ export function paintBackdrop(
 	// `html` and `body` do not clip the copy: what they cut off is the screen's to cut.
 	const page: Element[] = [document.documentElement, document.body];
 	let cut = 0;
-	const walk = (el: Element) => {
-		if (el === skip) return;
+	const walk = (el: Element, moves: boolean) => {
+		if (el === skip || (only && !only.has(el))) return;
 		const box = el.getBoundingClientRect();
+		const inside = meets(box, reach);
+		// Out of reach and with no elements in it: nothing of it is drawn.
+		if (!inside && !el.firstElementChild) return;
 		const style = getComputedStyle(el);
 		if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) {
 			return;
 		}
-		const inside = meets(box, reach);
+		if (style.position === 'fixed' || style.position === 'sticky') moves = false;
+		const note = () => {
+			if (made && !moves) made.rigid = false;
+		};
+		const all =
+			box.left <= area.left &&
+			box.top <= area.top &&
+			box.right >= area.right &&
+			box.bottom >= area.bottom;
 		const cuts = style.overflow !== 'visible' && !page.includes(el);
 		if (cuts) {
 			if (!inside) return;
+			if (!all) note();
 			ctx.save();
 			cut++;
 			ctx.beginPath();
@@ -193,6 +221,7 @@ export function paintBackdrop(
 			if (!transparent(style.backgroundColor)) {
 				ctx.fillStyle = style.backgroundColor;
 				ctx.fillRect(box.left, box.top, box.width, box.height);
+				if (!all) note();
 			}
 			// A gradient with a size of its own is a drawn line, not a fill: left out.
 			if (style.backgroundImage.startsWith('linear-gradient') && style.backgroundSize === 'auto') {
@@ -200,18 +229,24 @@ export function paintBackdrop(
 				if (fill) {
 					ctx.fillStyle = fill;
 					ctx.fillRect(box.left, box.top, box.width, box.height);
+					note();
+					if (made && style.backgroundAttachment === 'fixed') made.rigid = false;
 				}
 			}
-			if (el instanceof HTMLImageElement) picture(ctx, el, box);
-			else if (el instanceof HTMLCanvasElement && el.width && readable(el)) {
+			if (el instanceof HTMLImageElement) {
+				picture(ctx, el, box);
+				note();
+			} else if (el instanceof HTMLCanvasElement && el.width && readable(el)) {
 				ctx.drawImage(el, box.left, box.top, box.width, box.height);
+				note();
 			}
 		}
 		for (const child of el.childNodes) {
 			if (child.nodeType === Node.TEXT_NODE) {
-				if (inside && style.color && !transparent(style.color))
-					words(ctx, child as Text, style, reach);
-			} else if (child instanceof Element) walk(child);
+				if (inside && style.color && !transparent(style.color)) {
+					if (words(ctx, child as Text, style, reach)) note();
+				}
+			} else if (child instanceof Element) walk(child, moves || el === made?.scroller);
 		}
 		if (cuts) {
 			ctx.restore();
@@ -219,7 +254,11 @@ export function paintBackdrop(
 		}
 	};
 	try {
-		for (const root of roots) walk(root);
+		for (const root of roots) {
+			// A root within what scrolls moves with it, as all does with the document.
+			const scroller = made?.scroller;
+			walk(root, !scroller || (root !== scroller && scroller.contains(root)));
+		}
 	} finally {
 		while (cut-- > 0) ctx.restore();
 	}
@@ -236,4 +275,34 @@ export function brightness(ctx: Context2D, x: number, y: number, width: number, 
 		count++;
 	}
 	return count ? sum / count : 0;
+}
+
+/**
+ * The mean brightness of any band of a canvas, between `x` and `x + width`:
+ * `(top, height)`, in the canvas's own pixels, answers as `brightness` does.
+ */
+export function bands(ctx: Context2D, x: number, width: number) {
+	const rows = ctx.canvas.height;
+	const wide = Math.max(1, Math.min(width, ctx.canvas.width - x));
+	const { data } = ctx.getImageData(x, 0, wide, rows);
+	const sums = new Float64Array(rows + 1);
+	const counts = new Uint32Array(rows + 1);
+	for (let row = 0; row < rows; row++) {
+		let sum = 0;
+		let count = 0;
+		// Every seventh pixel, not the same ones in each row.
+		for (let at = (row * 3) % 7; at < wide; at += 7) {
+			const p = (row * wide + at) * 4;
+			sum += 0.2126 * data[p] + 0.7152 * data[p + 1] + 0.0722 * data[p + 2];
+			count++;
+		}
+		sums[row + 1] = sums[row] + sum;
+		counts[row + 1] = counts[row] + count;
+	}
+	return (top: number, height: number) => {
+		const from = Math.min(rows, Math.max(0, Math.round(top)));
+		const to = Math.min(rows, Math.max(from, Math.round(top + height)));
+		const count = counts[to] - counts[from];
+		return count ? (sums[to] - sums[from]) / count : 0;
+	};
 }

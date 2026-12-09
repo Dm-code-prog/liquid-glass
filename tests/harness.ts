@@ -13,6 +13,9 @@
  *   ?drag=<points>  and then dragged to there
  *   ?beat=1         the worker keeps its own 120 Hz beat, as on an iPhone
  *   ?show=1         writes on the page how the bar is drawn and how fast, for a phone
+ *   ?feed=<n>       the page is that many blocks of colour and words, and scrolls
+ *   ?within=1       inside an element, not as the document
+ *   ?pin=1          with a patch of colour held to the screen under the bar
  */
 import { paintBackdrop } from '../src/core/backdrop.ts';
 import { createTabBar } from '../src/index.ts';
@@ -35,6 +38,35 @@ if (bg) {
 	// The reference app showed its pictures 32 pixels (of 3 to a point) higher.
 	image.style.top = `${-Number(query.get('raise') ?? 0) / 3}px`;
 	page.append(image);
+}
+
+// What the bar's own look at the page takes of each frame, for `rollTime`.
+const looks: number[] = [];
+const feed = Number(query.get('feed') ?? 0);
+if (feed) {
+	const ask = window.requestAnimationFrame.bind(window);
+	window.requestAnimationFrame = (run) =>
+		ask((time) => {
+			const before = performance.now();
+			run(time);
+			if (run.name === 'paint') looks.push(performance.now() - before);
+		});
+	if (query.has('within')) page.style.overflow = 'auto';
+	else {
+		for (const el of [document.documentElement, document.body]) {
+			Object.assign(el.style, { height: 'auto', overflow: 'visible' });
+		}
+		Object.assign(page.style, { position: 'static', overflow: 'visible' });
+	}
+	let blocks = '';
+	for (let n = 0; n < feed; n++) {
+		const colour = `hsl(${(n * 47) % 360} 60% ${30 + (n % 4) * 12}%)`;
+		blocks += `<section style="height: ${40 + (n % 5) * 17}px; background: ${colour}"><b style="font: 600 15px system-ui; color: #fff">Block ${n} of the feed</b> <span style="color: #000">words under the bar</span></section>`;
+	}
+	if (query.has('pin')) {
+		blocks += `<i style="position: fixed; left: 40px; bottom: 30px; width: 90px; height: 30px; background: #f0f"></i>`;
+	}
+	page.insertAdjacentHTML('beforeend', blocks);
 }
 
 // Numbers to try in place of the measured ones, as JSON: {"OPTICS": {"bar": [10, 8]}}.
@@ -200,6 +232,58 @@ async function edge(url: string) {
 	};
 }
 
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+/** Scrolls what scrolls a step each frame, and waits for the bar to have shown the last. */
+async function roll(frames: number, step: number) {
+	const scroller = query.has('within') ? page : document.scrollingElement!;
+	for (let n = 0; n < frames; n++) {
+		scroller.scrollTop += step;
+		await frame();
+	}
+	await frame();
+	return bar.copied;
+}
+/** As `roll`: the milliseconds of each frame the bar spent looking at the page. */
+async function rollTime(frames: number, step: number) {
+	looks.length = 0;
+	await roll(frames, step);
+	return [...looks];
+}
+/** The bar as it is drawn now against itself once the page has been copied afresh. With `?worker=0`. */
+async function afresh() {
+	const glass = nav.querySelector('canvas')!;
+	scratch.width = glass.width;
+	scratch.height = glass.height;
+	const ctx = scratch.getContext('2d', { willReadFrequently: true })!;
+	const read = () => {
+		bar.engine!.advance(5);
+		bar.engine!.draw();
+		ctx.clearRect(0, 0, glass.width, glass.height);
+		ctx.drawImage(glass, 0, 0);
+		return ctx.getImageData(0, 0, glass.width, glass.height).data;
+	};
+	const moved = read();
+	bar.repaint();
+	await frame();
+	await frame();
+	const fresh = read();
+	let sum = 0;
+	let count = 0;
+	let worst = 0;
+	for (let p = 0; p < fresh.length; p += 4) {
+		if (fresh[p + 3] < 255) continue;
+		const d = Math.max(
+			Math.abs(moved[p] - fresh[p]),
+			Math.abs(moved[p + 1] - fresh[p + 1]),
+			Math.abs(moved[p + 2] - fresh[p + 2])
+		);
+		sum += d;
+		count++;
+		if (d > worst) worst = d;
+	}
+	return { mean: sum / count, worst, count };
+}
+
 if (query.get('hold')) {
 	bar.engine?.receive({ type: 'down', at: Number(query.get('hold')) });
 	if (query.get('drag')) {
@@ -302,7 +386,10 @@ Object.assign(window, {
 	copyTime,
 	drawTime,
 	block,
-	film
+	film,
+	roll,
+	rollTime,
+	afresh
 });
 
 if (query.get('show')) {

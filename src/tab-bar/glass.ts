@@ -1,6 +1,7 @@
 /** The page's side of the glass: a canvas over the bar, and what only a page can give the engine. */
-import { brightness, paintBackdrop, type Context2D } from '../core/backdrop.ts';
+import { bands, paintBackdrop, type Context2D, type Made } from '../core/backdrop.ts';
 import { rgb } from '../core/colour.ts';
+import { watchNear } from '../core/near.ts';
 import { watchPage } from '../core/watch.ts';
 import { createEngine, type Counts, type Engine, type Inbound } from './engine.ts';
 import { drawItems, measureNames, type Item } from './items.ts';
@@ -30,12 +31,25 @@ export type Glass = ReturnType<typeof createGlass>;
 export const REACH = { side: 32, above: 24, below: 34 } as const;
 /** The page's copy has this many pixels to a point: it is seen through frosted glass. */
 const COPY = 2;
+/**
+ * A page that scrolls is copied this far (points) past the stage, ahead of the scroll and
+ * behind it: until it has gone further the copy is moved, and no new one made.
+ */
+const SPARE = { ahead: 240, behind: 60 };
+/** The elements this near (points) what is copied are kept track of: only they are gone through. */
+const NEAR = 400;
+/** A page that has stopped scrolling this long (milliseconds) is copied afresh, as it lies. */
+const SETTLE = 160;
+/** After a tall copy made for nothing, this many are made no taller than the stage. */
+const PATIENCE = 8;
 /** A click this soon (milliseconds) after a finger left the bar is that finger's own. */
 const ECHO = 700;
 /** Graphics taken away by the browser are asked for again this many times running. */
 const RESTARTS = 5;
 /** After this long (milliseconds) without losing them, the count starts again. */
 const STEADY = 60_000;
+/** The page's frames are timed again, to choose the engine's beat, no sooner than this (milliseconds). */
+const PROBE = 4000;
 const NOTHING: Counts = { frames: 0, spent: 0, worst: 0 };
 
 export function createGlass(options: GlassOptions) {
@@ -55,6 +69,9 @@ export function createGlass(options: GlassOptions) {
 	let moving = false;
 	/** Whether the engine keeps a 120 Hz beat of its own; null: on an iPhone only. */
 	let beat: boolean | null = null;
+	/** That beat (Hz), and when the page's own frames were last timed to choose it. */
+	let hz = 120;
+	let probed = -Infinity;
 	let box = { left: 0, top: 0, width: 0, height: 0 };
 	let density = 1;
 	let buttons: Button[] = [];
@@ -75,6 +92,7 @@ export function createGlass(options: GlassOptions) {
 		host.dataset.liquidGlass = 'off';
 		counted.splice(0).forEach((tell) => tell(NOTHING));
 		page.stop();
+		near.stop();
 		sized.disconnect();
 	}
 
@@ -92,8 +110,10 @@ export function createGlass(options: GlassOptions) {
 			place = message.index;
 			options.onSelect(message.index);
 		} else if (message.type === 'reselect') options.onReselect(message.index);
-		else if (message.type === 'moving') moving = message.moving;
-		else if (message.type === 'lost') restart();
+		else if (message.type === 'moving') {
+			moving = message.moving;
+			if (moving) probe();
+		} else if (message.type === 'lost') restart();
 		else if (message.type === 'counts') {
 			const counts = { frames: message.frames, spent: message.spent, worst: message.worst };
 			counted.splice(0).forEach((tell) => tell(counts));
@@ -133,11 +153,47 @@ export function createGlass(options: GlassOptions) {
 		if (canvas && getComputedStyle(canvas).color !== shownTint) look();
 	}
 
+	// An iPhone (an iPad too) gives a page's script 60 frames a second
+	// whatever the screen: there the engine keeps its own 120 Hz beat.
+	const timed = () =>
+		(beat ?? (typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none'))) &&
+		worker !== null;
 	function pace() {
-		// An iPhone (an iPad too) gives a page's script 60 frames a second
-		// whatever the screen: there the engine keeps its own 120 Hz beat.
-		const iphone = typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none');
-		send({ type: 'pace', timer: (beat ?? iphone) && worker !== null });
+		send({ type: 'pace', timer: timed(), hz });
+	}
+
+	/**
+	 * In Low Power Mode an iPhone shows 60 frames a second and gives its pages 30: the engine
+	 * then keeps a 60 Hz beat. Looked at as the bar starts to move, over a few of the page's
+	 * frames. A busy page's frames are late too, but not evenly a thirtieth of a second apart.
+	 */
+	function probe() {
+		const time = performance.now();
+		if (!timed() || time - probed < PROBE) return;
+		probed = time;
+		let gaps: number[] = [];
+		let last = 0;
+		let tries = 0;
+		const look = (now: number) => {
+			if (destroyed) return;
+			if (last) gaps.push(now - last);
+			last = now;
+			if (gaps.length < 6) return void requestAnimationFrame(look);
+			const halved = gaps.filter((gap) => gap > 30 && gap < 37).length >= 5;
+			const whole = gaps.filter((gap) => gap < 25).length >= 5;
+			// Neither: the page was busy. Looked at again, a few times.
+			if (!halved && !whole) {
+				gaps = [];
+				if (++tries < 4) requestAnimationFrame(look);
+				else probed = -Infinity;
+				return;
+			}
+			if (hz !== (halved ? 60 : 120)) {
+				hz = halved ? 60 : 120;
+				pace();
+			}
+		};
+		requestAnimationFrame(look);
 	}
 
 	function hire(made: HTMLCanvasElement) {
@@ -254,23 +310,158 @@ export function createGlass(options: GlassOptions) {
 		inked = turn;
 	}
 
+	/** Where a document or an element has scrolled to; null for what does not scroll. */
+	function where(target: EventTarget): [number, number] | null {
+		const el = target instanceof Document ? target.scrollingElement : target;
+		return el instanceof Element ? [el.scrollLeft, el.scrollTop] : null;
+	}
+
+	/** What has happened since the page was last looked at: anything at all, or only scrolling. */
+	let whole = true;
+	const scrolled = new Set<EventTarget>();
+	let settled = false;
+	/** What scrolled last, alone: where it was, which way it went (down: 1), and when. */
+	let roller: EventTarget | null = null;
+	let rolledTo: [number, number] = [0, 0];
+	let heading = 0;
+	let sideways = false;
+	let rolled = -Infinity;
+	/**
+	 * How many copies to come are no taller than the stage: a tall one that could not be
+	 * moved, or was not before the next was wanted, was made for nothing.
+	 */
+	let lean = 0;
+	let patience = PATIENCE;
+	let taken: {
+		box: typeof box;
+		above: number;
+		below: number;
+		/** What may scroll under it, where that was, and whether the copy moved is then the page. */
+		target: EventTarget | null;
+		at: [number, number];
+		rigid: boolean;
+		moved: boolean;
+		/** How light it is, by rows, and the rows looked at. */
+		band: (top: number, height: number) => number;
+		sensed: [number, number];
+	} | null = null;
+	let settling: ReturnType<typeof setTimeout> | null = null;
+	let copies = 0;
+	let pruned = 0;
+	let slides = 0;
+
+	function settle() {
+		if (settling !== null) clearTimeout(settling);
+		settling = setTimeout(() => {
+			settling = null;
+			settled = true;
+			queue();
+		}, SETTLE);
+	}
+
 	function paint() {
 		queued = 0;
+		const all = whole;
+		const one = scrolled.size === 1 ? [...scrolled][0] : null;
+		const flat = settled && !all && !scrolled.size;
+		if (scrolled.size > 1) roller = null;
+		whole = settled = false;
+		scrolled.clear();
 		if (destroyed || !on()) return;
 		measure();
 		if (!box.width) return;
+
+		// How far the page has gone since it was last looked at: what is near is known a frame late.
+		let leapt = all || !flat;
+		const at = one && where(one);
+		if (one && at) {
+			if (roller === one) {
+				const dx = at[0] - rolledTo[0];
+				const dy = at[1] - rolledTo[1];
+				if (dy) heading = Math.sign(dy);
+				sideways = dx !== 0;
+				leapt = all || Math.abs(dx) > NEAR / 2 || Math.abs(dy) > NEAR / 2;
+			} else sideways = false;
+			roller = one;
+			rolledTo = at;
+			rolled = performance.now();
+			if (!all && slid(one, at)) return;
+		}
+		take(leapt, flat);
+	}
+
+	/** Shows the copy the engine has, moved as the page has: true where that is the page. */
+	function slid(target: EventTarget, at: [number, number]) {
+		const had = taken;
+		if (!had || had.target !== target || !had.rigid) return false;
+		if (
+			box.left !== had.box.left ||
+			box.top !== had.box.top ||
+			box.width !== had.box.width ||
+			box.height !== had.box.height
+		) {
+			return false;
+		}
+		const by = at[1] - had.at[1];
+		if (at[0] !== had.at[0] || by < -had.above || by > had.below) return false;
+		const mean = had.band(had.sensed[0] + by * COPY, had.sensed[1]);
+		toned(mean);
+		send({ type: 'slide', by, mean });
+		had.moved = true;
+		patience = PATIENCE;
+		slides++;
+		settle();
+		return true;
+	}
+
+	/** Every element gone through (`full`), or those near; no taller than the stage (`flat`). */
+	function take(full: boolean, flat: boolean) {
+		if (roller instanceof Element && !roller.isConnected) roller = null;
+		const target = roller;
+		const at = target && where(target);
+		const rolling = !flat && at !== null && performance.now() - rolled < SETTLE;
+		// Tall once a copy has shown that this scroll moves the page whole, and not across.
+		if (taken && taken.above + taken.below > 0 && taken.rigid && !taken.moved) {
+			// Twice as long each time: a page that changes as it scrolls is copied as it always was.
+			lean = patience;
+			patience = Math.min(64, patience * 2);
+		}
+		if (flat) lean = 0;
+		const tall =
+			rolling && !sideways && lean <= 0 && taken !== null && taken.target === target && taken.rigid;
+		if (!tall && lean > 0) lean--;
+		const middle = (SPARE.ahead + SPARE.behind) / 2;
+		const above = !tall ? 0 : heading < 0 ? SPARE.ahead : heading > 0 ? SPARE.behind : middle;
+		const below = !tall ? 0 : heading > 0 ? SPARE.ahead : heading < 0 ? SPARE.behind : middle;
+
 		const width = box.width + 2 * REACH.side;
 		const height = box.height + REACH.above + REACH.below;
 		const w = Math.round(width * COPY);
-		const h = Math.round(height * COPY);
+		const h = Math.round((height + above + below) * COPY);
 		if (copy.width !== w || copy.height !== h) {
 			copy.width = w;
 			copy.height = h;
 		}
-		const area = new DOMRect(box.left - REACH.side, box.top - REACH.above, width, height);
+		const stage = new DOMRect(box.left - REACH.side, box.top - REACH.above, width, height);
+		const area = new DOMRect(stage.left, stage.top - above, width, height + above + below);
 		tinted();
-		paintBackdrop(copyCtx, area, behind(), COPY, host, options.ground());
+		const roots = behind();
+		// Asked for the tallest copy there may be, so that it holds for all of them.
+		const known =
+			rolling || flat
+				? near.within({
+						left: stage.left,
+						top: stage.top - SPARE.ahead,
+						right: stage.right,
+						bottom: stage.bottom + SPARE.ahead
+					})
+				: null;
+		const made: Made = { scroller: target instanceof Element ? target : null, rigid: true };
+		const only = full ? null : known;
+		paintBackdrop(copyCtx, area, roots, COPY, host, options.ground(), only, made);
 		copyCtx.setTransform(1, 0, 0, 1, 0, 0);
+		copies++;
+		if (only) pruned++;
 
 		// How light the page is under the bar and a little round it, no further than the screen.
 		const reach = Math.min(SENSE.reach, REACH.side, REACH.above, REACH.below);
@@ -278,25 +469,49 @@ export function createGlass(options: GlassOptions) {
 		const top = Math.max(0, box.top - reach);
 		const right = Math.min(innerWidth, box.left + box.width + reach);
 		const bottom = Math.min(innerHeight, box.top + box.height + reach);
-		const mean = brightness(
+		const band = bands(
 			copyCtx,
 			Math.round((left - area.left) * COPY),
-			Math.round((top - area.top) * COPY),
-			Math.round((right - left) * COPY),
-			Math.round((bottom - top) * COPY)
+			Math.round((right - left) * COPY)
 		);
+		const sensed: [number, number] = [(top - area.top) * COPY, (bottom - top) * COPY];
+		const mean = band(...sensed);
 
-		// The glass turns as the engine's does (`look.ts`); the focus ring is the colour of the names.
+		const rigid = target !== null && made.rigid;
+		taken = {
+			box: { ...box },
+			above,
+			below,
+			target,
+			at: at ?? [0, 0],
+			rigid,
+			moved: false,
+			band,
+			sensed
+		};
+		// Not again until the page has come to rest.
+		if (tall && !rigid) lean = Infinity;
+		toned(mean);
+
+		const spare = tall ? { above, below } : {};
+		if (worker && 'transferToImageBitmap' in copy) {
+			const bitmap = copy.transferToImageBitmap();
+			send({ type: 'page', picture: bitmap, mean, ...spare }, [bitmap]);
+		} else send({ type: 'page', picture: copy, mean, ...spare });
+		if (tall) settle();
+		else if (settling !== null) {
+			clearTimeout(settling);
+			settling = null;
+		}
+	}
+
+	/** The glass turns as the engine's does (`look.ts`); the focus ring is the colour of the names. */
+	function toned(mean: number) {
 		const now = variantFor(scheme, mean, tone ?? scheme);
 		if (now !== tone) {
 			tone = now;
 			host.style.setProperty('--liquid-glass-ink', `rgb(${LOOK[now].ink.join(' ')})`);
 		}
-
-		if (worker && 'transferToImageBitmap' in copy) {
-			const bitmap = copy.transferToImageBitmap();
-			send({ type: 'page', picture: bitmap, mean }, [bitmap]);
-		} else send({ type: 'page', picture: copy, mean });
 	}
 
 	/** Which glass shows; null until the page has been looked at. */
@@ -308,13 +523,24 @@ export function createGlass(options: GlassOptions) {
 		if (now.length !== watched.length || now.some((root, index) => root !== watched[index])) {
 			watched = [...now];
 			page.observe(now);
+			near.observe(now);
 		}
 		return now;
 	}
 
 	let queued = 0;
-	function repaint() {
+	function queue() {
 		if (!queued && !destroyed) queued = requestAnimationFrame(paint);
+	}
+	function repaint() {
+		whole = true;
+		queue();
+	}
+	/** After a scroll and nothing else, what scrolled is told: the copy may only have to be moved. */
+	function changed(scrolledIn?: EventTarget) {
+		if (scrolledIn) scrolled.add(scrolledIn);
+		else whole = true;
+		queue();
 	}
 
 	// Positions are along the bar, from its left edge. The plain bar has no lens: its links are tapped.
@@ -365,7 +591,8 @@ export function createGlass(options: GlassOptions) {
 		look();
 		repaint();
 	};
-	const page = watchPage(repaint, host);
+	const page = watchPage(changed, host);
+	const near = watchNear(host, NEAR);
 	const sized = new ResizeObserver(repaint);
 
 	host.addEventListener('pointerdown', down);
@@ -417,6 +644,9 @@ export function createGlass(options: GlassOptions) {
 		get moving() {
 			return moving;
 		},
+		get copied() {
+			return { copies, pruned, slides };
+		},
 		/** Whether the tabs as they are now have been given to the engine to draw. */
 		get inked() {
 			return drawn > 0 && inked === drawn;
@@ -435,7 +665,9 @@ export function createGlass(options: GlassOptions) {
 		destroy() {
 			destroyed = true;
 			cancelAnimationFrame(queued);
+			if (settling !== null) clearTimeout(settling);
 			page.stop();
+			near.stop();
 			sized.disconnect();
 			host.removeEventListener('pointerdown', down);
 			host.removeEventListener('pointermove', move);

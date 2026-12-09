@@ -6,7 +6,7 @@ import { arrange } from '../src/tab-bar/layout.ts';
 import { createMotion } from '../src/tab-bar/motion.ts';
 
 /** A frame at 120 Hz has 8.3 ms; the bar may take this much of it. */
-const BUDGET = { draw: 4, copy: 8, beat: 110, gap: 25, busy: 30 };
+const BUDGET = { draw: 4, copy: 8, scroll: 2, beat: 110, gap: 25, busy: 30 };
 
 const stats = (values) => {
 	const sorted = [...values].sort((a, b) => a - b);
@@ -66,6 +66,23 @@ for (const [name, query] of [
 		`${ms(full.mean)} ms  (p95 ${ms(full.p95)})   slowed 4x: ${ms(slow.mean)} ms  (p95 ${ms(slow.p95)})`,
 		`p95 under ${BUDGET.copy} ms`,
 		slow.p95 < BUDGET.copy
+	);
+	await context.close();
+}
+
+// A page of nine thousand elements scrolling 7 points a frame: its copy is moved, and made anew now and then.
+{
+	const { page, context } = await open(browser, server.base, { feed: 3000 });
+	await page.evaluate(() => window.rollTime(30, 7));
+	await page.waitForTimeout(600);
+	const mean = (values) => values.reduce((a, b) => a + b, 0) / 150;
+	const full = await page.evaluate(() => window.rollTime(150, 7));
+	const slow = await throttled(page, 4, () => page.evaluate(() => window.rollTime(150, 7)));
+	row(
+		'a frame of a long page scrolling',
+		`${ms(mean(full))} ms  (worst ${ms(Math.max(...full))})   slowed 4x: ${ms(mean(slow))} ms  (worst ${ms(Math.max(...slow))})`,
+		`under ${BUDGET.scroll} ms`,
+		mean(slow) < BUDGET.scroll
 	);
 	await context.close();
 }

@@ -180,6 +180,38 @@ test('a bar whose worker keeps its own beat draws while the page is busy', async
 	await context.close();
 });
 
+test('where the page is given 30 frames a second, as in Low Power Mode, the worker keeps a 60 Hz beat', async () => {
+	const context = await browser.newContext({
+		viewport: { width: 402, height: 874 },
+		deviceScaleFactor: 3
+	});
+	await context.addInitScript(() => {
+		let waiting = [];
+		window.requestAnimationFrame = (run) => waiting.push(run);
+		window.cancelAnimationFrame = () => {};
+		setInterval(() => {
+			const runs = waiting;
+			waiting = [];
+			for (const run of runs) run(performance.now());
+		}, 1000 / 30);
+	});
+	const page = await context.newPage();
+	await page.goto(`${server.base}?beat=1`);
+	await page.waitForSelector('html[data-ready]');
+	await page.mouse.move(tab(0), Y);
+	await page.mouse.down();
+	// The page's frames are timed as the bar starts to move.
+	await page.waitForTimeout(600);
+	const drawn = await page.evaluate(async () => {
+		await window.bar.counts();
+		await new Promise((done) => setTimeout(done, 1000));
+		return window.bar.counts();
+	});
+	await page.mouse.up();
+	assert.ok(drawn.frames > 50 && drawn.frames < 70, `${drawn.frames} frames in a second`);
+	await context.close();
+});
+
 test('without WebGL the bar is plain and its links still work', async () => {
 	const context = await browser.newContext({
 		viewport: { width: 402, height: 874 },
