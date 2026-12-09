@@ -4,27 +4,27 @@ Apple's Liquid Glass for the web, measured against the real thing. The first
 piece is the iOS 26 tab bar: the glass, the lens that lifts under a finger,
 and the way both move.
 
-![The tab bar over a page](docs/bar-light.png)
+![The bar at rest, lifted under a finger, and dragged between two tabs](docs/finger.webp)
 
-```ts
-import { createTabBar } from '@dmkozloff/liquid-glass';
+```tsx
+import { useState } from 'react';
+import { TabBar } from '@dmkozloff/liquid-glass/react';
 
-createTabBar(document.querySelector('nav')!, {
-	tabs: [
-		{ label: 'Home', icon: '/icons/home.svg', href: '/' },
-		{ label: 'Search', icon: '/icons/search.svg', href: '/search' },
-		{ label: 'Saved', icon: '/icons/heart.svg', href: '/saved' }
-	],
-	selected: 0
-});
+const tabs = [
+	{ label: 'Home', icon: '/icons/home.svg', href: '/' },
+	{ label: 'Search', icon: '/icons/search.svg', href: '/search' },
+	{ label: 'Saved', icon: '/icons/heart.svg', href: '/saved' }
+];
+
+export function Tabs() {
+	const [selected, setSelected] = useState(0);
+	return <TabBar tabs={tabs} selected={selected} onSelect={setSelected} />;
+}
 ```
 
-That is the whole of it: names, icons, and where each tab goes. A chosen tab's
-link is followed. To show the page yourself, give `onSelect`:
-
-```ts
-createTabBar(nav, { tabs, selected: 0, onSelect: (index) => show(index) });
-```
+That is the whole of it: names, icons, and where each tab goes. Press a tab
+and the lens lifts. Drag it and the tabs bend at its rim. Let go and it
+settles on the nearest tab.
 
 - **Measured, not styled.** Its numbers come from Apple's own bar in the
   iOS 26.5 simulator, and the tests compare the two pixel by pixel.
@@ -34,30 +34,21 @@ createTabBar(nav, { tabs, selected: 0, onSelect: (index) => show(index) });
   worker, which keeps its beat even while the page is busy.
 - **No dependencies.** About 22 kB gzipped, and a 13 kB worker.
 
-## The bar under a finger
-
-![At rest, lifted, and dragged between two tabs](docs/finger.png)
-
-Press a tab and the lens lifts. Drag it and the tabs bend at its rim. Let go
-and it settles on the nearest tab.
-
 ## Use it
 
 ```bash
 npm install @dmkozloff/liquid-glass
 ```
 
-### Any page
+### React 18 and later
 
-```ts
-import { createTabBar } from '@dmkozloff/liquid-glass';
+```tsx
+import { TabBar } from '@dmkozloff/liquid-glass/react';
 
-const bar = createTabBar(element, { tabs, selected: 0, onSelect });
-
-bar.update({ selected: 2 }); // any option but `worker`, at any time
-bar.refresh(); // look at the page behind again
-bar.destroy(); // the element is as it was
+<TabBar tabs={tabs} selected={selected} onSelect={setSelected} />;
 ```
+
+Without `onSelect` the bar follows a chosen tab's `href`, as a link does.
 
 ### Svelte 5
 
@@ -71,16 +62,20 @@ bar.destroy(); // the element is as it was
 <TabBar {tabs} bind:selected />
 ```
 
-### React 18 and later
+### Any page
 
-```tsx
-import { useState } from 'react';
-import { TabBar } from '@dmkozloff/liquid-glass/react';
+```ts
+import { createTabBar } from '@dmkozloff/liquid-glass';
 
-export function Tabs() {
-	const [selected, setSelected] = useState(0);
-	return <TabBar tabs={tabs} selected={selected} onSelect={setSelected} />;
-}
+const bar = createTabBar(document.querySelector('nav')!, {
+	tabs,
+	selected: 0,
+	onSelect: (index) => show(index)
+});
+
+bar.update({ selected: 2 }); // any option but `worker`, at any time
+bar.refresh(); // look at the page behind again
+bar.destroy(); // the element is as it was
 ```
 
 Both components are the same bar. They take the same options, pass anything
@@ -133,21 +128,6 @@ nav.liquid-glass-tab-bar {
 }
 ```
 
-## Without WebGL
-
-The same links show as a plain bar, and work the same. `data-liquid-glass` on the
-element is `on` or `off`. Two properties set the plain bar's colours:
-
-```css
-nav {
-	--liquid-glass-plain: white;
-	--liquid-glass-plain-selected: gainsboro;
-}
-```
-
-People who ask their device for less motion get the selection moved at once,
-without the flight.
-
 ## How close it is
 
 ![Apple's bar above, this one below](docs/apple.png)
@@ -167,38 +147,6 @@ bar (the tabs' names and the bar's very edge are counted apart):
 The motion is held to recordings of Apple's: taps, presses, drags and flicks.
 [`tests/README.md`](tests/README.md) has every tolerance, the known gaps, and
 how to measure Apple's bar again.
-
-## How it works
-
-![The parts of the tab bar](docs/architecture.svg)
-
-A page cannot be read back from the screen, so the bar paints its own copy of
-what lies under it from the DOM, frosts it and bends it in a shader. The
-tabs' links stay in the page, their names unseen over the canvas. Touches go to the
-engine, which steps exact springs and draws one frame at a time.
-
-`@dmkozloff/liquid-glass/core` is what the next pieces of glass will be made of: the
-page's copy, the WebGL surface, frosting, Apple's shapes, the springs.
-
-## Limits
-
-- The page's copy has plain backgrounds, gradients that run downwards, images,
-  canvases and text. Background images, borders, shadows, rounded corners,
-  transforms, SVG and video are left out.
-- A picture from another site is copied only if it is shown with
-  `crossorigin`, and the site allows it.
-- The bar sees the page scroll, resize and change. It cannot see a canvas
-  being drawn or a CSS animation: call `refresh()` while one runs under it.
-- The selected tab's name is the tint on glass, as Apple's is. On light glass
-  Apple's blue is under WCAG AA; give a darker `tint` where that matters.
-- The tabs run from left to right, whatever the page's language.
-- The bar is made for a phone: it is never wider than 26rem unless you say
-  so.
-- The worker is loaded with `new URL('./worker.js', import.meta.url)`, which
-  Vite, webpack 5 and Parcel understand. Where it cannot be started the bar
-  draws on the page.
-- `@dmkozloff/liquid-glass/core` is what the bar is built from, and may change in any
-  release before 1.0.
 
 ## Develop
 

@@ -1,24 +1,34 @@
-// Makes the README's pictures (`docs/*.png`) from the bar itself:
-//
-//   node tests/pictures.mjs
-//
-// The bar over a page of an app, light and dark; the bar under a finger;
-// and the bar beside Apple's own, over the same calibration picture.
-import { readFile, writeFile } from 'node:fs/promises';
+// Makes the README's pictures (`docs/*.png`) from the bar itself: `node tests/pictures.mjs`.
+// The page under the bar is a gallery of the photographs in `tests/photos/`,
+// which are not in the repository; without them it is plain tiles.
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { serve, chrome, open, hasSymbols } from './serve.mjs';
 
 const docs = new URL('../docs/', import.meta.url);
 const server = await serve();
 const browser = await chrome();
 const demo = server.page(new URL('./demo.html', import.meta.url));
+const photos = (await readdir(new URL('./photos/', import.meta.url)).catch(() => []))
+	.filter((name) => /\.(jpe?g|png|webp)$/i.test(name))
+	.sort();
+/** The page of an app under the bar: the gallery, scrolled so that the bar lies across its photographs. */
+const feed = {
+	page: 'feed',
+	scheme: 'light',
+	scroll: 70,
+	...(photos.length ? { photos: photos.join('|') } : {})
+};
 
 /** The foot of the screen, where the bar is: 402 points wide, from `top` down. */
 const foot = (top) => ({ x: 0, y: top, width: 402, height: 874 - top });
 
+/** Where the pictures of the bar under a finger start: enough of the page above the bar to see what it is. */
+const STRIP = 694;
+
 /** Pictures one under another, as one. */
-async function stack(page, pictures, gap = 0) {
+async function stack(page, pictures, gap = 0, type = 'image/png') {
 	const bytes = await page.evaluate(
-		async ([pictures, gap]) => {
+		async ([pictures, gap, type]) => {
 			const bitmaps = await Promise.all(
 				pictures.map((bytes) =>
 					createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
@@ -32,31 +42,19 @@ async function stack(page, pictures, gap = 0) {
 				ctx.drawImage(bitmap, 0, y);
 				y += bitmap.height + gap;
 			}
-			return [...new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer())];
+			const blob = await canvas.convertToBlob({ type, quality: 0.9 });
+			return [...new Uint8Array(await blob.arrayBuffer())];
 		},
-		[pictures.map((picture) => [...picture]), gap]
+		[pictures.map((picture) => [...picture]), gap, type]
 	);
 	return Buffer.from(bytes);
-}
-
-// The bar over a page, in each scheme.
-for (const scheme of ['light', 'dark']) {
-	const { page, context } = await open(browser, demo, { page: 'feed', scheme, scroll: 70 });
-	await page.waitForTimeout(500);
-	await writeFile(new URL(`bar-${scheme}.png`, docs), await page.screenshot({ clip: foot(634) }));
-	await context.close();
 }
 
 // Under a finger: at rest, the lens lifted on the tab the finger came down
 // on, and dragged half way to the next. The engine's clock is stepped by
 // hand, so the pictures are the same every time.
 {
-	const { page, context } = await open(browser, demo, {
-		page: 'feed',
-		scheme: 'light',
-		scroll: 70,
-		worker: 0
-	});
+	const { page, context } = await open(browser, demo, { ...feed, worker: 0 });
 	const still = () =>
 		page.evaluate(() => {
 			for (let n = 0; n < 60; n++) window.glass.engine.advance(0.1);
@@ -64,17 +62,18 @@ for (const scheme of ['light', 'dark']) {
 		});
 	const shots = [];
 	await still();
-	shots.push(await page.screenshot({ clip: foot(754) }));
+	shots.push(await page.screenshot({ clip: foot(STRIP) }));
 	await page.evaluate(() => {
 		window.glass.engine.stop();
 		window.glass.engine.receive({ type: 'down', at: 137 });
 	});
 	await still();
-	shots.push(await page.screenshot({ clip: foot(754) }));
+	shots.push(await page.screenshot({ clip: foot(STRIP) }));
 	await page.evaluate(() => window.glass.engine.receive({ type: 'move', at: 180 }));
 	await still();
-	shots.push(await page.screenshot({ clip: foot(754) }));
-	await writeFile(new URL('finger.png', docs), await stack(page, shots));
+	shots.push(await page.screenshot({ clip: foot(STRIP) }));
+	// Photographs: WebP, a tenth of the PNG's size.
+	await writeFile(new URL('finger.webp', docs), await stack(page, shots, 18, 'image/webp'));
 	await context.close();
 }
 

@@ -5,3 +5,7 @@ node_modules
 # Apple's SF Symbols, which the pixel tests draw: licensed for Apple's
 # platforms, so each tester renders their own (tests/README.md).
 /tests/symbols
+
+# Photographs the README's pictures are taken over: not this repository's
+# to carry (tests/pictures.mjs draws plain tiles without them).
+/tests/photos

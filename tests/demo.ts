@@ -7,6 +7,7 @@
  *   ?tab=<0..3>       the selected tab
  *   ?scheme=dark|light
  *   ?page=feed        a page of an app under the bar, scrolled `?scroll=` points
+ *   ?photos=a.jpg|b   the page is a gallery of these, from `tests/photos/`
  *   ?tall=1           the page's `html` and `body` only as tall as the screen
  *   ?foreign=<url>    a picture from another site under the bar
  *   ?follow=1         without `onSelect`: the bar follows its tabs' links
@@ -34,15 +35,28 @@ if (query.get('page') === 'feed') {
 		['', '#0b4f8a', '#061a40', true]
 	];
 	document.body.className = scheme === 'dark' ? 'feed dark' : 'feed';
-	document.querySelector('main')!.innerHTML =
-		'<h1>Listen now</h1><section>' +
-		tiles
-			.map(
-				([name, from, to, wide]) =>
-					`<div${wide ? ' class="wide"' : ''} style="background: linear-gradient(${from}, ${to})">${name}</div>`
-			)
-			.join('') +
-		'</section>';
+	const photos = query.get('photos')?.split('|') ?? [];
+	const main = document.querySelector('main')!;
+	if (photos.length) {
+		main.innerHTML =
+			'<h1>Library</h1><section class="gallery">' +
+			Array.from(
+				{ length: 30 },
+				(_, n) => `<img alt="" src="./photos/${photos[n % photos.length]}">`
+			).join('') +
+			'</section>';
+		await Promise.all([...main.querySelectorAll('img')].map((picture) => picture.decode()));
+	} else {
+		main.innerHTML =
+			'<h1>Listen now</h1><section>' +
+			tiles
+				.map(
+					([name, from, to, wide]) =>
+						`<div${wide ? ' class="wide"' : ''} style="background: linear-gradient(${from}, ${to})">${name}</div>`
+				)
+				.join('') +
+			'</section>';
+	}
 	if (query.has('tall')) {
 		document.documentElement.style.height = document.body.style.height = '100%';
 	}
