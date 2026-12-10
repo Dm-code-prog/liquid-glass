@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrange, parts } from '../src/tab-bar/layout.ts';
+import { arrange, hug, parts } from '../src/tab-bar/layout.ts';
 import { NAMES } from './play.ts';
 
 /**
@@ -49,6 +49,53 @@ for (const [about, width, names, buttons] of APPLE) {
 		});
 	});
 }
+
+/**
+ * Bars of up to three tabs, which UIKit makes only as wide as they need: the room the
+ * screen leaves (17 Pro 360, 17 Pro Max 398), the names, the bar's width, and its equal
+ * buttons as `[how far apart, how wide]`.
+ */
+const FEW: [about: string, room: number, names: number[], wide: number, each: [number, number]][] =
+	[
+		['three English names', 360, [28, 53 + 2 / 3, 24 + 2 / 3], 274, [86, 94]],
+		['three English names, Pro Max', 398, [28, 53 + 2 / 3, 24 + 2 / 3], 274, [86, 94]],
+		['three French names', 360, [45, 72 + 1 / 3, 41 + 2 / 3], 329, [104 + 1 / 3, 112 + 1 / 3]],
+		[
+			'three French names, Pro Max',
+			398,
+			[45, 72 + 1 / 3, 41 + 2 / 3],
+			329,
+			[104 + 1 / 3, 112 + 1 / 3]
+		],
+		['three short names', 360, [7 + 1 / 3, 7, 7 + 2 / 3], 274, [86, 94]],
+		['two names', 360, [28, 53 + 2 / 3], 188, [86, 94]],
+		['one name', 360, [28], 102, [86, 94]],
+		[
+			'three, one too long for the screen',
+			360,
+			[28, 100 + 2 / 3, 24 + 2 / 3],
+			360,
+			[114 + 2 / 3, 122 + 2 / 3]
+		]
+	];
+
+for (const [about, room, names, wide, [apart, each]] of FEW) {
+	test(`a bar of few tabs is as wide as UIKit makes it: ${about}`, () => {
+		const ours = Math.min(hug(names)!, room);
+		assert.ok(Math.abs(ours - wide) < 2e-3, `the bar is ${ours} wide, not ${wide}`);
+		arrange(ours, names).forEach((button, index) => {
+			const x = 4 + apart * index;
+			assert.ok(Math.abs(button.x - x) < 2e-3, `tab ${index} starts at ${button.x}, not ${x}`);
+			assert.ok(Math.abs(button.width - each) < 2e-3, `tab ${index} is ${button.width} wide`);
+		});
+	});
+}
+
+test('a bar of four tabs or more takes all the room it is given', () => {
+	assert.equal(hug(NAMES.en), undefined);
+	assert.equal(hug([10, 10, 10, 10, 10]), undefined);
+	assert.equal(hug([]), undefined);
+});
 
 test('the buttons fill the bar from 4 in to 4 from its end, however long the names', () => {
 	for (const width of [320, 348, 360, 398, 416]) {

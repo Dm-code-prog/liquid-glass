@@ -16,6 +16,7 @@ export type Icon = {
 };
 
 export type Item = { label: string; icon: Icon };
+type Named = { label: string };
 
 export const ITEM = {
 	symbol: { width: 40, height: 30, top: 9 },
@@ -65,14 +66,14 @@ const fits = (words: number, pixel: number) => Math.ceil(words * pixel - 1e-3) /
  * Each name's width to the next whole pixel, as UIKit's label is. Measured in the exact
  * weight whatever is drawn: an engine that draws it too heavy still measures it right.
  */
-function widths(tabs: readonly Item[], pixel: number, selected: boolean) {
+function widths(tabs: readonly Named[], pixel: number, selected: boolean) {
 	const ctx = document.createElement('canvas').getContext('2d');
 	if (!ctx) return tabs.map(() => 0);
 	ctx.font = ITEM.exact[selected ? 'selected' : 'plain'].font;
 	return tabs.map((tab) => fits(ctx.measureText(tab.label).width, pixel));
 }
 
-export const measureNames = (tabs: readonly Item[], pixel: number) => widths(tabs, pixel, false);
+export const measureNames = (tabs: readonly Named[], pixel: number) => widths(tabs, pixel, false);
 
 const pictures = new Map<string, Promise<HTMLImageElement | null>>();
 

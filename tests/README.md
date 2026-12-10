@@ -22,7 +22,7 @@ tests draw the package's own icons (`icons/`) in their place.
 | File                | What it holds the bar to                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spring.test.ts`    | The springs are exact: the same at 60 and 120 frames a second and in one step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `layout.test.ts`    | The tabs' buttons are where UIKit puts them: its own frames for the English, French and Russian names on bars of four widths, one long name, four short ones.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `layout.test.ts`    | The tabs' buttons are where UIKit puts them: its own frames for the English, French and Russian names on bars of four widths, one long name, four short ones, and bars of one, two and three tabs, which are only as wide as their names need.                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `motion.test.ts`    | The motion against Apple's, recorded (`reference/motion.json`): nine taps (near and far, left and right, short and long, on the selected tab), a press on another tab and one beside a tab's middle, letting go, a steady drag, a flick and back; and between unequal tabs (the Russian names) four taps and the same flick. A tap step by step: glass, rim, fill, the light under the finger. Then what a touch picks (and that a tap on the selected tab picks nothing but is told), also where buttons lie over one another, the lens's width under a finger and in flight, the ends, a touch taken away, quick taps, a late frame, less motion. |
 | `look.test.ts`      | The glass's tone over a page, and when it turns from dark to light.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `pixels.test.mjs`   | The bar as drawn against Apple's, pixel by pixel: 33 pictures at rest, 12 with the French and the Russian names, 13 with the lens lifted under a finger, 4 with it dragged between two tabs, 9 with a thin line for every symbol and the lens's rim over it. And over the first four sets, the bar's edge and its shadow.                                                                                                                                                                                                                                                                                                                           |
@@ -42,9 +42,13 @@ difference of red, green and blue (of 255):
   face's weights are a little off);
 - at rest with the French and the Russian names, 0.5 (1.4 with the names):
   fewer and plainer pictures than the English ones;
-- round the lifted lens, 6.4: its fine fringe of colour is close, not the
+- round the lifted lens, 6.2: its fine fringe of colour is close, not the
   same;
-- round a lens dragged between two tabs, 14.6: the tabs bent and coloured
+- round the wider lens of a bar of three tabs, 9.1: where the page beside
+  the bar shows through the lens's upper and lower edge, Apple's band is
+  drawn out along the lens and its ends are fringed with colour further
+  than this one's;
+- round a lens dragged between two tabs, 14.5: the tabs bent and coloured
   at its rim are hard edges and fine streaks, and one a third of a point
   out of place counts in full;
 - at the rim over the calibration's thin line, 13.2, for the same reason.
@@ -97,7 +101,8 @@ down) as `reference/<name>.png`, listed in `reference/cases.json` (and,
 with the names of another language, in `reference/languages.json`). For the
 lifted lens, a scripted touch is held on a tab while the screenshot is
 taken (`reference/held.json`: `hold` is where the finger is, in points
-along the bar). For the lens between two tabs the touch goes down on the
+along the bar; `reference/held-three.json` is the same on a bar of three
+French tabs, which is narrower and whose lens is wider). For the lens between two tabs the touch goes down on the
 selected tab, is dragged and held there (`reference/dragged.json`: `drag`
 is where the finger ends). These must be screenshots, not frames of a film:
 a film halves the colour's sharpness, and the fringe is colour.
@@ -124,6 +129,14 @@ by the same amount. A label's left edge and a symbol's are a whole number
 of points into the button; the names are in the system face at 10 points,
 weight 510, and 590 under the selection, each label as wide as its words
 in its own weight, to the next pixel.
+
+A bar of one, two or three tabs does not fill the screen (the same app,
+`-names "A|B|C"`): its buttons are equal, each as wide as the widest name
+and 40 points and at least 94, lying 8 over one another, and the bar is
+only as wide as they need, in the screen's middle with its left edge on a
+whole point. Three English names make a bar 274 wide, three French 329,
+two tabs 188, one 102; a name too long for the screen takes it all, as
+four tabs and more always do.
 
 Which tab a touch is on, where buttons lie over one another, was found by
 tapping along the bar a few points apart with each tab selected: the

@@ -86,6 +86,18 @@ for (const [name, file, first] of [
 		await page.evaluate(() => window.lift());
 		assert.equal(await top(), BAR.top);
 
+		// So is the width of a bar of few tabs, which is only as wide as they need.
+		const across = () =>
+			page.evaluate(() => {
+				const box = document.querySelector('nav').getBoundingClientRect();
+				return [box.left, box.width];
+			});
+		assert.deepEqual(await across(), [BAR.left, BAR.width]);
+		await page.evaluate(() => window.rename(['Home', 'Search', 'Saved']));
+		assert.deepEqual(await across(), [64, 274]);
+		await page.evaluate(() => window.restyle('other'));
+		assert.deepEqual(await across(), [64, 274]);
+
 		await page.evaluate(() => window.remove());
 		assert.equal(await page.evaluate(() => document.querySelectorAll('nav, canvas').length), 0);
 		assert.deepEqual(errors, []);

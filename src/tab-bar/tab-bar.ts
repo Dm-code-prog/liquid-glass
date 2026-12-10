@@ -5,9 +5,9 @@
 import { transparent } from '../core/colour.ts';
 import { adopt } from '../core/style.ts';
 import { createGlass, type Glass } from './glass.ts';
-import type { Icon, Item } from './items.ts';
-import type { Button } from './layout.ts';
-import type { Variant } from './metrics.ts';
+import { measureNames, type Icon, type Item } from './items.ts';
+import { hug, type Button } from './layout.ts';
+import { BAR, type Variant } from './metrics.ts';
 import { TABS_MOST } from './shader.ts';
 import { STYLE } from './style.ts';
 
@@ -105,6 +105,18 @@ export function gapOf(bottom: TabBarOptions['bottom']) {
 	return typeof CSS === 'undefined' || CSS.supports('bottom', bottom) ? bottom : undefined;
 }
 
+/**
+ * How wide a bar of these tabs is, as CSS: nothing when it fills the screen, as it does with
+ * more than three, or where there is no page to measure the names on.
+ * @internal
+ */
+export function widthOf(tabs: readonly Tab[] | undefined) {
+	if (typeof document === 'undefined' || !tabs) return undefined;
+	const wide = hug(measureNames(tabs, Math.min(devicePixelRatio || 1, 3)));
+	if (wide === undefined) return undefined;
+	return `min(${+wide.toFixed(3)}px, 100% - ${2 * BAR.margin}px)`;
+}
+
 const iconOf = (tab: Tab): Icon => (typeof tab.icon === 'string' ? { src: tab.icon } : tab.icon);
 
 const same = (a: readonly Tab[], b: readonly Tab[]) =>
@@ -183,6 +195,11 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		links.splice(tabs().length).forEach((link) => link.remove());
 		selected = -1;
 		mark();
+		const wide = widthOf(tabs());
+		if (wide) host.style.setProperty('--liquid-glass-width', wide);
+		else if (host.style.getPropertyValue('--liquid-glass-width')) {
+			host.style.removeProperty('--liquid-glass-width');
+		}
 	}
 
 	function mark() {
@@ -202,9 +219,13 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 		});
 	}
 
-	function follow() {
+	/** `slid`: `position` is another than it was. */
+	function follow(slid: boolean) {
 		mark();
 		const sliding = Number.isFinite(current.position);
+		// A place that has not moved is where the pages still are: a tab just
+		// chosen is not taken back to it while its page is on the way.
+		if (sliding && !slid) return;
 		const to = real(current.position, selected);
 		if (to === placed) return;
 		placed = to;
@@ -308,7 +329,7 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 				// The bar's own style is not the page's: the glass does not see it change.
 				glass.repaint();
 			}
-			follow();
+			follow(current.position !== before.position);
 		},
 		refresh: () => glass.repaint(),
 		destroy() {
@@ -323,6 +344,7 @@ export function createTabBar(host: HTMLElement, options: TabBarOptions): TabBar 
 			links = [];
 			if (!classed) host.classList.remove('liquid-glass-tab-bar');
 			host.style.removeProperty('--liquid-glass-bottom');
+			host.style.removeProperty('--liquid-glass-width');
 			if (!styled && host.getAttribute('style') === '') host.removeAttribute('style');
 		}
 	};

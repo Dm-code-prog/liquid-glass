@@ -175,6 +175,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.set('uBarWarp', ...OPTICS.bar);
 		bar.set('uLensContent', ...OPTICS.content);
 		bar.set('uLensBackdrop', ...OPTICS.backdrop);
+		bar.set('uLensShallow', ...OPTICS.shallow);
 		bar.set('uLensChroma', ...OPTICS.chroma);
 		bar.setEach('uSpectrum', spectrum(OPTICS.hues));
 		bar.set('uLensBend', OPTICS.bend);

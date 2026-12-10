@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { createTabBar, type TabBar, type TabBarOptions } from '../index.ts';
-	import { gapOf, onChoice } from '../tab-bar/tab-bar.ts';
+	import { gapOf, onChoice, widthOf } from '../tab-bar/tab-bar.ts';
 
 	let {
 		tabs,
@@ -57,10 +57,11 @@
 	}
 </script>
 
-<!-- The bar's own class and gap too: Svelte writes the whole attribute whenever `class` or `style` changes. -->
+<!-- The bar's own class, gap and width too: Svelte writes the whole attribute whenever `class` or `style` changes. -->
 <nav
 	bind:this={host}
 	{...rest}
 	class={['liquid-glass-tab-bar', given]}
 	style:--liquid-glass-bottom={gapOf(bottom)}
+	style:--liquid-glass-width={widthOf(tabs)}
 ></nav>

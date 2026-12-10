@@ -7,16 +7,29 @@ import { BAR } from './metrics.ts';
 
 const { height, margin } = BAR;
 const { symbol } = ITEM;
+/** What a bar of few tabs leaves on each side of itself, in the middle of the screen. */
+const beside = '(100% - var(--liquid-glass-width, 100%)) / 2';
+/** Apple's bar starts on a whole point: this is what its left side gets more than its right. */
+const whole = `(round(up, ${beside}, 1px) - ${beside})`;
 
 export const STYLE = `
 /* Apple's bar is ${margin} points from the screen's sides and its foot: on an
-   iPhone that is 13 into the strip the screen keeps for the home bar. */
+   iPhone that is 13 into the strip the screen keeps for the home bar. With
+   up to three tabs it is only as wide as they need, in the middle. */
 :where(.liquid-glass-tab-bar) {
 	position: fixed;
 	inset: auto ${margin}px
 		var(--liquid-glass-bottom, max(${margin}px, env(safe-area-inset-bottom) - 13px));
+	width: var(--liquid-glass-width, auto);
 	max-width: 26rem;
 	margin: 0 auto;
+}
+
+@supports (left: round(up, 1px, 1px)) {
+	:where(.liquid-glass-tab-bar) {
+		left: calc(${margin}px + ${whole});
+		right: calc(${margin}px - ${whole});
+	}
 }
 
 .liquid-glass-tab-bar {

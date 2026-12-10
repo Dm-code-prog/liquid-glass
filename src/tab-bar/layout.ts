@@ -4,12 +4,24 @@ import { TABS } from './metrics.ts';
 /** A tab's button, in points from the bar's left end. */
 export type Button = { x: number; width: number };
 
+/** How wide a bar of few tabs is where it has the room; nothing, when it takes all it is given. */
+export function hug(names: readonly number[]) {
+	const count = names.length;
+	if (!count || count > TABS.few) return undefined;
+	const each = Math.max(Math.max(...names) + TABS.pad, TABS.floor);
+	return 2 * TABS.edge + count * each - (count - 1) * TABS.lap;
+}
+
 /** `names`: each name's width in the plain face, to the next whole pixel. */
 export function arrange(width: number, names: readonly number[]): Button[] {
 	const count = names.length;
 	if (!count) return [];
 	const span = width - 2 * TABS.edge;
-	if (count === 1) return [{ x: TABS.edge, width: span }];
+	if (count <= TABS.few) {
+		// Equal buttons, whatever the names: the bar was made as wide as they need.
+		const each = (span + (count - 1) * TABS.lap) / count;
+		return names.map((_, index) => ({ x: TABS.edge + index * (each - TABS.lap), width: each }));
+	}
 	/** How much each button lies over the next (less than nothing: how far apart they are). */
 	const over = (widths: readonly number[]) =>
 		count > 1 ? (widths.reduce((sum, one) => sum + one, 0) - span) / (count - 1) : 0;

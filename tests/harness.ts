@@ -16,6 +16,7 @@
  *   ?feed=<n>       the page is that many blocks of colour and words, and scrolls
  *   ?within=1       inside an element, not as the document
  *   ?pin=1          with a patch of colour held to the screen under the bar
+ *   ?stall=<ms>     the page's thread is kept that long by each tab that is chosen
  */
 import { paintBackdrop } from '../src/core/backdrop.ts';
 import { createTabBar } from '../src/index.ts';
@@ -99,7 +100,11 @@ const tabBar = createTabBar(nav, {
 	scheme: query.get('scheme') === 'light' ? 'light' : 'dark',
 	tint: `#${query.get('tint') ?? '0598fa'}`,
 	backdrop: page,
-	onSelect: (index) => picked.push(index),
+	onSelect: (index) => {
+		picked.push(index);
+		// As an app whose chosen page takes the page's thread a while to show.
+		if (query.get('stall')) block(Number(query.get('stall')));
+	},
 	onReselect: (index) => again.push(index),
 	worker: query.get('worker') !== '0'
 });
@@ -150,8 +155,8 @@ async function compare(
 	const ctx = scratch.getContext('2d', { willReadFrequently: true })!;
 	ctx.drawImage(glass, 0, 0);
 	const ours = ctx.getImageData(0, 0, glass.width, glass.height).data;
-	// The canvas starts 11 points left of the screen and 3 below the strip's top.
-	const dx = 33;
+	// The canvas starts left of the screen (11 points, for a bar that fills it) and 3 below the strip's top.
+	const dx = -Math.round(glass.getBoundingClientRect().left * 3);
 	const dy = -9;
 	let sum = 0;
 	let count = 0;
@@ -163,7 +168,7 @@ async function compare(
 		// The names sit 41 to 52 points below the bar's top.
 		const inBar = (y - 72) / 3;
 		if (!names && inBar > 40 && inBar < 53) continue;
-		for (let x = dx; x < glass.width - dx; x++) {
+		for (let x = Math.max(dx, 0); x < Math.min(glass.width, 1206 + dx); x++) {
 			const p = (y * glass.width + x) * 4;
 			if (ours[p + 3] < 255) continue;
 			if (box && (x - dx < box[0] || x - dx >= box[2])) continue;

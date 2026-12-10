@@ -12,6 +12,7 @@ const read = (name) =>
 const rest = read('cases.json');
 const languages = read('languages.json');
 const held = read('held.json');
+const heldThree = read('held-three.json');
 const dragged = read('dragged.json');
 const rim = read('rim.json');
 
@@ -29,6 +30,8 @@ const LIMIT = {
 	languageNames: 1.8,
 	held: 12.5,
 	heldMean: 7.2,
+	heldThree: 11.5,
+	heldThreeMean: 9.8,
 	dragged: 19,
 	draggedMean: 16,
 	rim: 24,
@@ -149,6 +152,27 @@ test('under a finger, the lifted lens is Apple’s', { timeout: 600_000 }, async
 	t.diagnostic(`mean difference round the lens ${mean.toFixed(3)} of 255`);
 	assert.ok(mean < LIMIT.heldMean, `the mean over all cases is ${mean.toFixed(3)}`);
 });
+
+test(
+	'on a bar of three tabs, which is narrower and its lens wider, the lifted lens is Apple’s',
+	{ timeout: 600_000 },
+	async (t) => {
+		const means = [];
+		for (const one of heldThree) {
+			await t.test(one.name, async () => {
+				const { mean } = await measure(one, true, one.box);
+				means.push(mean);
+				assert.ok(
+					mean < LIMIT.heldThree,
+					`${one.name}: ${mean.toFixed(2)} of 255, the limit is ${LIMIT.heldThree}`
+				);
+			});
+		}
+		const mean = means.reduce((a, b) => a + b, 0) / means.length;
+		t.diagnostic(`mean difference round the lens ${mean.toFixed(3)} of 255`);
+		assert.ok(mean < LIMIT.heldThreeMean, `the mean over all cases is ${mean.toFixed(3)}`);
+	}
+);
 
 test(
 	'dragged between two tabs, the tabs at the lens’s rim are bent and coloured as Apple’s',

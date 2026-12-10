@@ -145,6 +145,46 @@ test('a finger’s tap is told once, and a tap on the selected tab is told as th
 	await context.close();
 });
 
+/** Which tab the selected tab's blue is drawn over. */
+async function blueOf(page) {
+	const shot = await page.screenshot({ clip: { x: BAR.left, y: BAR.top, ...BAR } });
+	return page.evaluate(
+		async (bytes) => {
+			const bitmap = await createImageBitmap(
+				new Blob([new Uint8Array(bytes)], { type: 'image/png' })
+			);
+			const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+			ctx.drawImage(bitmap, 0, 0);
+			const { data, width } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+			const counts = [0, 0, 0, 0];
+			for (let p = 0; p < data.length; p += 4) {
+				if (data[p + 2] - data[p] > 110) counts[Math.floor((((p / 4) % width) / width) * 4)]++;
+			}
+			return counts.indexOf(Math.max(...counts));
+		},
+		[...shot]
+	);
+}
+
+test('a tab tapped while `position` still says where the pages were is not taken back', async () => {
+	const { page, context } = await open(browser, demo);
+	await page.evaluate(() => window.bar.update({ position: 0 }));
+	await page.mouse.click(tab(2), Y);
+	await page.waitForFunction(() => window.selected.length === 1);
+	// As an app does that sets `selected` on a choice, and whose pages have not moved yet.
+	await page.evaluate(() => window.bar.update({ selected: 2, position: 0 }));
+	await page.waitForTimeout(900);
+	assert.equal(await blueOf(page), 2);
+	await page.evaluate(() => window.bar.update({ position: 2 }));
+	await page.waitForTimeout(300);
+	assert.equal(await blueOf(page), 2);
+	// The pages slid by a finger are still followed.
+	await page.evaluate(() => window.bar.update({ position: 1, selected: 1 }));
+	await page.waitForTimeout(300);
+	assert.equal(await blueOf(page), 1);
+	await context.close();
+});
+
 test('a click that asks for a new window is left to the browser', async () => {
 	const { page, context } = await open(browser, demo);
 	const prevented = await page.evaluate(() => {
@@ -285,6 +325,28 @@ test('options changed after the bar is made: the same bar shows them', async () 
 		{ tag: 'button', name: 'One', href: null, current: null },
 		{ tag: 'a', name: 'Search', href: '#search', current: 'page' }
 	]);
+	assert.deepEqual(errors, []);
+	await context.close();
+});
+
+test('a bar of up to three tabs is only as wide as they need, in the screen’s middle', async () => {
+	const { page, context, errors } = await open(browser, demo);
+	const across = (count) =>
+		page.evaluate((count) => {
+			window.bar.update({ tabs: window.tabs.slice(0, count), selected: 0 });
+			const box = document.querySelector('nav').getBoundingClientRect();
+			return [box.left, box.width];
+		}, count);
+	assert.deepEqual(await across(3), [64, 274]);
+	assert.deepEqual(await across(2), [107, 188]);
+	assert.deepEqual(await across(1), [150, 102]);
+	assert.deepEqual(await across(4), [BAR.left, BAR.width]);
+	// A tap lands on the tab drawn there.
+	await across(3);
+	await page.waitForTimeout(300);
+	await page.mouse.click(64 + 4 + 94 + 86 + 47, Y);
+	await page.waitForFunction(() => window.selected.length === 1);
+	assert.deepEqual(await chosen(page), [[2], []]);
 	assert.deepEqual(errors, []);
 	await context.close();
 });

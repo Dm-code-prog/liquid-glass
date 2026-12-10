@@ -126,7 +126,9 @@ foot. `bottom` moves it up or down: a number of points, or any CSS length.
 <TabBar tabs={tabs} bottom="2rem" />
 ```
 
-Its height is Apple's 62 points, and is not yours to change.
+Its height is Apple's 62 points, and is not yours to change. Nor is its
+width: with four tabs or more it takes the screen's, and with fewer it is
+only as wide as its tabs need, in the middle, as Apple's is.
 
 ## How close it is
 
@@ -141,8 +143,8 @@ bar (the tabs' names and the bar's very edge are counted apart):
 | The bar                       | Difference |
 | ----------------------------- | ---------- |
 | At rest                       | 1.4        |
-| Lens lifted under a finger    | 6.4        |
-| Lens dragged between two tabs | 14.6       |
+| Lens lifted under a finger    | 6.2        |
+| Lens dragged between two tabs | 14.5       |
 
 The motion is held to recordings of Apple's: taps, presses, drags and flicks.
 [`tests/README.md`](tests/README.md) has every tolerance, the known gaps, and

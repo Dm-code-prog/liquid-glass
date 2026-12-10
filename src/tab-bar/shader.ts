@@ -54,6 +54,7 @@ uniform float uLensHue;     // how much of the colour under it the lens's lit ri
 uniform float uMagnify;     // the tabs under a lifted lens
 uniform vec4 uLensLight;    // the lifted lens's rim: lit along the light, how far in, lit all round; and how dim the page is through it
 uniform vec4 uLensGlint;    // the rim above and below: its colour, and how much brighter it is there
+uniform vec3 uLensShallow;  // at the lens's very rim it looks out only this far; the depth where it looks out in full; the power between
 uniform float uLensBend;    // 0 bends along the capsule's way out, 1 along its oval's
 uniform vec4 uLensFan;      // the spectrum: its strength at the rim, how deep it fades, the step between colours, how much red and blue part across
 uniform vec4 uLensRing;     // the outer ring: how wide above and below, how far apart the colours end, how far inside it looks, how wide at the ends
@@ -210,9 +211,8 @@ void main() {
 	if (onLens > 0.0) {
 		float depth = -lensShape.x;
 		vec2 way = lensShape.yz;
-		// The lens bends between the way out of the capsule and the way out of the oval it holds.
+		// The way out of the oval the lens holds.
 		vec2 oval = normalize(lensLocal / (uLens.zw * uLens.zw) + vec2(1e-6));
-		vec2 bend = normalize(mix(way, oval, uLensBend));
 
 		// At rest the lens is a flat capsule on the bar, filled.
 		vec3 flat_ = vec3(0.0);
@@ -226,11 +226,12 @@ void main() {
 		// Lifted, it is glass: what is behind is seen from further out, and near the rim spread into a spectrum along it.
 		vec3 lifted = vec3(0.0);
 		if (uLift > 0.0) {
-			// How far out depends on how deep in the lens's box a point is,
-			// not its capsule: the same all along a straight side.
-			vec3 boxed = box(lensLocal, uLens.zw, uLensBackdrop.w);
+			// How far out depends on how deep in the lens a point is, and less so at the
+			// very rim: a straight edge behind the lens bends round to meet the rim.
+			vec3 boxed = box(lensLocal, uLens.zw, min(uLensBackdrop.w, min(uLens.z, uLens.w)));
 			vec2 outward = normalize(mix(boxed.yz, oval, uLensBend));
-			float out_ = uLensBackdrop.x * (1.0 - smoothstep(uLensBackdrop.y, uLensBackdrop.z, -boxed.x));
+			float far = mix(uLensShallow.x, uLensBackdrop.x, pow(clamp(-boxed.x / uLensShallow.y, 0.0, 1.0), uLensShallow.z));
+			float out_ = far * (1.0 - smoothstep(uLensBackdrop.y, uLensBackdrop.z, -boxed.x));
 			vec2 back = q + outward * out_;
 			vec2 along = vec2(outward.y, -outward.x) * uLensFan.z;
 			float fan = clamp(uLensFan.x - depth / uLensFan.y, 0.0, 1.3) * step(0.001, out_);

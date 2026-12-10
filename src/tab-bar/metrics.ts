@@ -19,7 +19,9 @@ export const BAR = {
  * bar's end to the first. A button is its name (at least `least` wide) and `pad`, or `tight`
  * when buttons would lie more than `near` over one another. Equal buttons are a tab's share
  * of the bar and `equal` (`short` when every name is short). `most`: the furthest they may
- * lie over one another.
+ * lie over one another. Up to `few` tabs do not fill the screen: the bar is only as wide as
+ * equal buttons of the widest name and `pad`, at least `floor` wide, lying `lap` over one
+ * another.
  */
 export const TABS = {
 	edge: 4,
@@ -29,7 +31,10 @@ export const TABS = {
 	short: 8,
 	near: 10,
 	tight: 32,
-	most: 20
+	most: 20,
+	few: 3,
+	floor: 94,
+	lap: 8
 } as const;
 
 /** How far past its own edges the glass looks when it judges how light the page is. */
@@ -84,7 +89,10 @@ export const JELLY = {
 	kept: [1.96, 1.68]
 };
 
-/** The lens's optics. The tabs' part is fitted to `tests/reference/rim-line-*.png`. */
+/**
+ * The lens's optics. The tabs' part is fitted to `tests/reference/rim-line-*.png`, what is
+ * behind the lens to `held-*.png`: a lens of four tabs, and the wider one of three.
+ */
 export const OPTICS = {
 	/**
 	 * The tabs are seen from further in, as through a round bevel: `[the bevel's depth, the
@@ -102,22 +110,29 @@ export const OPTICS = {
 	hues: [1.45, 2.79, 2.545],
 	/**
 	 * What is behind the lens is seen from further out: `[how far, to what depth in
-	 * full, the depth where that ends, the corner of the box the depth is measured in]`.
+	 * full, the depth where that ends, the corner of the box the depth is measured
+	 * in (the lens's own capsule, where it is as large)]`.
 	 */
-	backdrop: [3.4, 8, 20, 12],
+	backdrop: [3.65, 5.95, 18.8, 38],
+	/**
+	 * Nearer the rim it looks out less, so a straight edge behind the lens bends
+	 * round to meet the rim: `[how far at the very rim, the depth where it looks
+	 * out in full, the power of the way between]`.
+	 */
+	shallow: [0.25, 5.44, 1.81],
 	/** Which way out: 0 straight out of the capsule, 1 out of the oval inside it. */
-	bend: 0.5,
+	bend: 0.92,
 	/**
 	 * The spectrum near the rim, in five steps along it: `[strength at the rim, the depth it
 	 * fades over (strength - depth / this), the step, how much further red is bent than green]`.
 	 */
-	fan: [1.42, 10.2, 1.95, 0.09],
+	fan: [1.54, 8.56, 1.79, 0.019],
 	/**
 	 * The outermost ring shows the glass from inside the bar; it ends at a capsule
 	 * inside the lens's own: `[how far in above and below, how far apart blue,
 	 * green and red end, how far in the ring looks, how far in at the two ends]`.
 	 */
-	ring: [2.0, 0.65, 6, 8.8],
+	ring: [2.41, 0.31, 3.69, 2.4],
 	/**
 	 * The bar's rim, `[depth, amount, power]`: within `depth` of the edge the glass shows the
 	 * page from further in, `amount` at the very edge, falling off as the `power` of the way in.
