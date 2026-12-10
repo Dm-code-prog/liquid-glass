@@ -180,7 +180,6 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		bar.setEach('uSpectrum', spectrum(OPTICS.hues));
 		bar.set('uLensBend', OPTICS.bend);
 		bar.set('uLensFan', ...OPTICS.fan);
-		bar.set('uLensRing', ...OPTICS.ring);
 		bar.set('uMagnify', LENS.magnify);
 		bar.set('uLensHue', LENS_HUE);
 		bar.set('uLensLight', ...LENS_LIGHT);

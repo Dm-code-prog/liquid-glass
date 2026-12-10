@@ -46,6 +46,8 @@ export const LENS = {
 	height: 54,
 	/** Lifted, it grows this much outward on every side (UIKit says 8; its rim measures 8.2). */
 	lift: 8.2,
+	/** In none of Apple's films is the lens taller than this, however quickly the taps come. */
+	tallest: 77,
 	/** The tabs under a lifted lens, each enlarged about its own middle (UIKit). */
 	magnify: 1.16,
 	/** How far past the end tabs' middles a dragged lens may go. */
@@ -113,26 +115,21 @@ export const OPTICS = {
 	 * full, the depth where that ends, the corner of the box the depth is measured
 	 * in (the lens's own capsule, where it is as large)]`.
 	 */
-	backdrop: [3.65, 5.95, 18.8, 38],
+	backdrop: [3.57, 6.92, 14.4, 38],
 	/**
-	 * Nearer the rim it looks out less, so a straight edge behind the lens bends
-	 * round to meet the rim: `[how far at the very rim, the depth where it looks
-	 * out in full, the power of the way between]`.
+	 * At its very rim the lens looks in, at the glass inside itself, and deeper it looks
+	 * out: the bar's edge behind the lens is a closed, rounded curve. `[how far out at the
+	 * rim (in, below 0), the depth where it looks out in full, the power of the way between]`.
 	 */
-	shallow: [0.25, 5.44, 1.81],
+	shallow: [-4.87, 5.04, 1.3],
 	/** Which way out: 0 straight out of the capsule, 1 out of the oval inside it. */
 	bend: 0.92,
 	/**
 	 * The spectrum near the rim, in five steps along it: `[strength at the rim, the depth it
-	 * fades over (strength - depth / this), the step, how much further red is bent than green]`.
+	 * fades over (strength - depth / this), the step, how much more red is bent than green, and
+	 * blue less]`.
 	 */
-	fan: [1.54, 8.56, 1.79, 0.019],
-	/**
-	 * The outermost ring shows the glass from inside the bar; it ends at a capsule
-	 * inside the lens's own: `[how far in above and below, how far apart blue,
-	 * green and red end, how far in the ring looks, how far in at the two ends]`.
-	 */
-	ring: [2.41, 0.31, 3.69, 2.4],
+	fan: [1.57, 8.4, 1.78, 0.09],
 	/**
 	 * The bar's rim, `[depth, amount, power]`: within `depth` of the edge the glass shows the
 	 * page from further in, `amount` at the very edge, falling off as the `power` of the way in.

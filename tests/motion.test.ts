@@ -650,3 +650,17 @@ test('a bar made wider keeps the lens on its tab', () => {
 	assert.ok(Math.abs(motion.frame().x - middle(wider, 2)) < 1e-6);
 	assert.equal(motion.frame().halfWidth * 2, wider.buttons[2].width);
 });
+
+test('however quickly the taps come, the lens is never taller than Apple’s tallest', () => {
+	for (const gap of [0.11, 0.19, 0.25]) {
+		const touches = Array.from({ length: 12 }, (_, n) => [
+			{ t: n * gap, type: 'down' as const, at: tab(n % 2 ? 0 : 1) },
+			{ t: n * gap + 0.03, type: 'up' as const }
+		]).flat();
+		const samples = Array.from({ length: Math.round((12 * gap + 0.8) * 120) }, (_, n) => ({
+			t: n / 120
+		}));
+		const { frames } = play({ name: 'quick', about: '', selected: 0, touches, samples });
+		assert.ok(Math.max(...frames.map((frame) => frame.h)) <= LENS.tallest + 1e-9);
+	}
+});

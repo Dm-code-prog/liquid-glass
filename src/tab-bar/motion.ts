@@ -363,7 +363,7 @@ export function createMotion(
 			press: clamp(press.value, 0, 1),
 			x: x.value,
 			halfWidth,
-			halfHeight: (LENS.height / 2 + LENS.lift * up) * tall,
+			halfHeight: Math.min((LENS.height / 2 + LENS.lift * up) * tall, LENS.tallest / 2),
 			wide: wide.value,
 			lift: clamp(lift.value, 0, 1),
 			glass: clamp(optic.value, 0, 1),

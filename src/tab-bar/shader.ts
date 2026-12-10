@@ -54,10 +54,9 @@ uniform float uLensHue;     // how much of the colour under it the lens's lit ri
 uniform float uMagnify;     // the tabs under a lifted lens
 uniform vec4 uLensLight;    // the lifted lens's rim: lit along the light, how far in, lit all round; and how dim the page is through it
 uniform vec4 uLensGlint;    // the rim above and below: its colour, and how much brighter it is there
-uniform vec3 uLensShallow;  // at the lens's very rim it looks out only this far; the depth where it looks out in full; the power between
+uniform vec3 uLensShallow;  // at the very rim the lens looks this far out (in, below 0); the depth where it looks out in full; the power of the way between
 uniform float uLensBend;    // 0 bends along the capsule's way out, 1 along its oval's
 uniform vec4 uLensFan;      // the spectrum: its strength at the rim, how deep it fades, the step between colours, how much red and blue part across
-uniform vec4 uLensRing;     // the outer ring: how wide above and below, how far apart the colours end, how far inside it looks, how wide at the ends
 uniform vec2 uPress;        // what a finger on the bar adds to its glass: light, and the page's colour
 uniform vec2 uLensShade;    // the lifted lens's shadow on the glass round it: how dark at the rim, how far it reaches
 uniform vec4 uVeil;         // the lens's veil of light: its grey, how strong deep inside, at the rim, just outside
@@ -101,6 +100,9 @@ float lit(vec2 way) {
 }
 
 // The bar's glass at a point of the platter, whose shape there is edge.
+// The bar's lit edge is not seen where the lens shows the glass from inside itself.
+float lit_ = 1.0;
+
 vec3 glass(vec2 q, vec3 edge) {
 	float depth = -edge.x;
 	// The rim bends the page: at the very edge it shows what lies well inside.
@@ -114,7 +116,7 @@ vec3 glass(vec2 q, vec3 edge) {
 	float most = max(colour.r, max(colour.g, colour.b));
 	vec3 white = max(vec3(0.0), uRim.x + uRim.y * colour);
 	vec3 tinted = max(0.0, uRim.x + uRim.y * most) * colour / max(most, 0.004);
-	colour += line * lit(edge.yz) * mix(white, tinted, uRim.z);
+	colour += lit_ * line * lit(edge.yz) * mix(white, tinted, uRim.z);
 	return colour;
 }
 
@@ -226,15 +228,16 @@ void main() {
 		// Lifted, it is glass: what is behind is seen from further out, and near the rim spread into a spectrum along it.
 		vec3 lifted = vec3(0.0);
 		if (uLift > 0.0) {
-			// How far out depends on how deep in the lens a point is, and less so at the
-			// very rim: a straight edge behind the lens bends round to meet the rim.
+			// At its very rim the lens shows the glass from inside itself, and deeper it looks out past
+			// what is under it: one bend, so the bar's edge behind the lens is a closed, rounded curve.
 			vec3 boxed = box(lensLocal, uLens.zw, min(uLensBackdrop.w, min(uLens.z, uLens.w)));
 			vec2 outward = normalize(mix(boxed.yz, oval, uLensBend));
-			float far = mix(uLensShallow.x, uLensBackdrop.x, pow(clamp(-boxed.x / uLensShallow.y, 0.0, 1.0), uLensShallow.z));
-			float out_ = far * (1.0 - smoothstep(uLensBackdrop.y, uLensBackdrop.z, -boxed.x));
+			float deep = -boxed.x;
+			float risen = smoothstep(0.0, 1.0, pow(clamp(deep / uLensShallow.y, 0.0, 1.0), uLensShallow.z));
+			float out_ = mix(uLensShallow.x, uLensBackdrop.x, risen) * (1.0 - smoothstep(uLensBackdrop.y, uLensBackdrop.z, deep));
 			vec2 back = q + outward * out_;
 			vec2 along = vec2(outward.y, -outward.x) * uLensFan.z;
-			float fan = clamp(uLensFan.x - depth / uLensFan.y, 0.0, 1.3) * step(0.001, out_);
+			float fan = clamp(uLensFan.x - depth / uLensFan.y, 0.0, 1.3) * smoothstep(0.0, 0.5, out_);
 			vec3 seen = vec3(0.0);
 			if (fan > 0.0) {
 				seen += vec3(0.21, 0.07, 0.0) * through(back - 2.0 * along).rgb;
@@ -243,19 +246,16 @@ void main() {
 				seen += vec3(0.0, 0.07, 0.21) * through(back + 2.0 * along).rgb;
 				seen *= fan;
 			}
-			// The middle of the spectrum: red is bent a little more, blue less.
+			// The middle of the spectrum. Red is bent more than green, in and out alike, and blue less.
 			vec3 middle = vec3(1.0) - fan * vec3(0.635, 0.42, 0.635);
 			vec2 part = outward * out_ * uLensFan.w;
+			lit_ = step(0.0, out_);
 			vec4 straight = through(back);
 			seen += middle * vec3(through(back + part).r, straight.g, through(back - part).b);
-			// The outermost ring shows the glass from well inside instead,
-			// colour by colour: blue gives way first, red last.
-			vec4 inner = through(q - outward * uLensRing.z);
-			float within = -capsule(lensLocal, uLens.zw - uLensRing.wx * uLens.z / (uLens.z + 1e-6));
-			vec3 ring = smoothstep(-0.3, 0.3, within - vec3(1.0, 0.0, -1.0) * uLensRing.y);
-			lifted = mix(inner.rgb, seen, ring);
+			lit_ = 1.0;
+			lifted = seen;
 			// The lens's own veil of light lies on the glass, not on the page.
-			lifted = mix(lifted, vec3(uVeil.x), veil(glowEdge(q)) * uGlow.w * mix(inner.a, straight.a, ring.g));
+			lifted = mix(lifted, vec3(uVeil.x), veil(glowEdge(q)) * uGlow.w * straight.a);
 			// It is glass before the capsule's fill has gone, and still glass as the fill comes back.
 			float tone = dot(lifted, LUMA);
 			lifted = mix(lifted, tone * uPill.x + uPill.y + (lifted - tone) * uPill.z, uFill);

@@ -42,13 +42,13 @@ difference of red, green and blue (of 255):
   face's weights are a little off);
 - at rest with the French and the Russian names, 0.5 (1.4 with the names):
   fewer and plainer pictures than the English ones;
-- round the lifted lens, 6.2: its fine fringe of colour is close, not the
+- round the lifted lens, 6.4: its fine fringe of colour is close, not the
   same;
-- round the wider lens of a bar of three tabs, 9.1: where the page beside
+- round the wider lens of a bar of three tabs, 9.7: where the page beside
   the bar shows through the lens's upper and lower edge, Apple's band is
   drawn out along the lens and its ends are fringed with colour further
   than this one's;
-- round a lens dragged between two tabs, 14.5: the tabs bent and coloured
+- round a lens dragged between two tabs, 14.6: the tabs bent and coloured
   at its rim are hard edges and fine streaks, and one a third of a point
   out of place counts in full;
 - at the rim over the calibration's thin line, 13.2, for the same reason.

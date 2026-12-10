@@ -143,8 +143,8 @@ bar (the tabs' names and the bar's very edge are counted apart):
 | The bar                       | Difference |
 | ----------------------------- | ---------- |
 | At rest                       | 1.4        |
-| Lens lifted under a finger    | 6.2        |
-| Lens dragged between two tabs | 14.5       |
+| Lens lifted under a finger    | 6.4        |
+| Lens dragged between two tabs | 14.6       |
 
 The motion is held to recordings of Apple's: taps, presses, drags and flicks.
 [`tests/README.md`](tests/README.md) has every tolerance, the known gaps, and
