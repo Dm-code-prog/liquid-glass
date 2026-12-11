@@ -4,7 +4,7 @@ import type { Picture } from '../core/gl.ts';
 import { resting, step, type Moving } from '../core/spring.ts';
 import { parts, type Button } from './layout.ts';
 import { lookFor, variantFor } from './look.ts';
-import { SPRINGS, type Variant } from './metrics.ts';
+import { OPTICS, SPRINGS, type Variant } from './metrics.ts';
 import { createMotion, type Frame, type Motion } from './motion.ts';
 import { createRenderer, TABS_MOST, type Box, type Renderer, type Scene } from './renderer.ts';
 
@@ -16,6 +16,10 @@ export type Stage = {
 	bar: Box;
 	buttons: Button[];
 	selected: number;
+	/** A button: glass with no lens on it, and its own swell under a finger. */
+	lens?: boolean;
+	swell?: number;
+	blur?: number;
 };
 
 export type Inbound =
@@ -102,23 +106,27 @@ export function createEngine(
 
 	function scene(frame: Frame): Scene {
 		const { bar, buttons } = stage!;
+		const lens = stage!.lens !== false;
+		const look = lookFor(scheme, mean.value, Math.min(1, Math.max(0, light.value)));
 		return {
 			bar,
 			count: Math.min(buttons.length, TABS_MOST),
 			scale: frame.scale,
 			shift: frame.lean,
-			lens: [
-				bar[0] + rested(frame, bar[0], stage!.dpr),
-				bar[1] + bar[3] / 2,
-				frame.halfWidth,
-				frame.halfHeight
-			],
-			lift: frame.glass,
-			rim: frame.rim,
-			fill: frame.fill,
+			lens: lens
+				? [
+						bar[0] + rested(frame, bar[0], stage!.dpr),
+						bar[1] + bar[3] / 2,
+						frame.halfWidth,
+						frame.halfHeight
+					]
+				: [-1e4, -1e4, 1, 1],
+			lift: lens ? frame.glass : 0,
+			rim: lens ? frame.rim : 0,
+			fill: lens ? frame.fill : 0,
 			glow: [bar[0] + frame.glowAt, frame.glow, frame.wide],
 			press: frame.press,
-			look: lookFor(scheme, mean.value, Math.min(1, Math.max(0, light.value))),
+			look: lens ? look : { ...look, inkAlpha: 1 },
 			tint,
 			page: [0, 0, stage!.width, stage!.height],
 			tabs
@@ -201,7 +209,8 @@ export function createEngine(
 			case 'stage': {
 				stage = message;
 				renderer?.resize(message.width, message.height, message.dpr);
-				const layout = { width: message.bar[2], buttons: message.buttons };
+				renderer?.setBlur(message.blur ?? OPTICS.blur);
+				const layout = { width: message.bar[2], buttons: message.buttons, swell: message.swell };
 				parts(message.buttons)
 					.slice(0, TABS_MOST)
 					.forEach((part, index) => tabs.set([part.middle, part.from, part.to], 3 * index));

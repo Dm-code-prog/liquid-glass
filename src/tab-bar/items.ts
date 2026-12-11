@@ -1,6 +1,6 @@
 /** The tabs' icons and names as ink (alpha only), set by UIKit's own frames from its view tree. */
 import type { Button } from './layout.ts';
-import { BAR } from './metrics.ts';
+import { BAR, BUTTON } from './metrics.ts';
 
 export type Icon = {
 	/**
@@ -152,4 +152,49 @@ export async function drawItems(
 		const words = Math.min(button, names[index]);
 		ctx.fillText(tab.label, x + whole((button - words) / 2), baseline, button);
 	});
+}
+
+const LABEL = `400 ${BUTTON.font}px system-ui, -apple-system, sans-serif`;
+
+/** A button's name, as wide as it is set, to the next whole pixel. */
+export function labelWidth(label: string, pixel: number) {
+	const ctx = document.createElement('canvas').getContext('2d');
+	if (!ctx || !label) return 0;
+	ctx.font = LABEL;
+	return fits(ctx.measureText(label).width, pixel);
+}
+
+/** A button's symbol and name as ink, in the middle of a capsule `width` by `height`. */
+export async function drawLabel(
+	canvas: HTMLCanvasElement | OffscreenCanvas,
+	label: string,
+	icon: Icon | undefined,
+	width: number,
+	height: number,
+	scale: number
+) {
+	const image = icon ? await picture(icon.src) : null;
+	canvas.width = Math.round(width * scale);
+	canvas.height = Math.round(height * scale);
+	const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null;
+	if (!ctx) return;
+	ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+	ctx.clearRect(0, 0, width, height);
+	ctx.fillStyle = '#000';
+	ctx.font = LABEL;
+	ctx.textAlign = 'left';
+	ctx.textBaseline = 'alphabetic';
+	const words = labelWidth(label, scale);
+	const drawn = image?.naturalWidth && image.naturalHeight ? image : null;
+	const lead = drawn ? BUTTON.icon + (label ? BUTTON.gap : 0) : 0;
+	const snap = (value: number) => Math.round(value * scale) / scale;
+	const left = snap((width - lead - words) / 2);
+	if (drawn) {
+		const grain = Math.max(drawn.naturalWidth, drawn.naturalHeight) / BUTTON.icon;
+		const wide = drawn.naturalWidth / grain;
+		const tall = drawn.naturalHeight / grain;
+		ctx.drawImage(drawn, left + (BUTTON.icon - wide) / 2, snap((height - tall) / 2), wide, tall);
+	}
+	const baseline = (Math.round((height / 2 + BUTTON.baseline) * scale) - 0.25) / scale;
+	if (label) ctx.fillText(label, snap(left + lead), baseline);
 }

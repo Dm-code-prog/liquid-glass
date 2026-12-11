@@ -89,6 +89,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 	let held = { width: 1, height: 1, above: 0, below: 0, rows: 1 };
 	let part: [number, number, number] = [0, 1, 0];
 	let dpr = 1;
+	let blur: number = OPTICS.blur;
 
 	function resize(width: number, height: number, density: number) {
 		dpr = density;
@@ -119,6 +120,13 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		slide(0);
 	}
 
+	/** How far the glass blurs the page (a Gaussian's sigma, in points). */
+	function setBlur(sigma: number) {
+		if (sigma === blur) return;
+		blur = sigma;
+		slide(0);
+	}
+
 	/** The page has scrolled `by` points: the stage shows that much lower a part of its picture. */
 	function slide(by: number) {
 		if (!hasPage) return;
@@ -126,12 +134,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		const from = (held.above + Math.min(held.below, Math.max(-held.above, by))) / whole;
 		const share = held.height / whole;
 		part = [from, share, 0.5 / Math.max(1, held.rows * share)];
-		frost.blur(page, held.width * FROST, held.height * FROST, OPTICS.blur * FROST, [
-			0,
-			from,
-			1,
-			share
-		]);
+		frost.blur(page, held.width * FROST, held.height * FROST, blur * FROST, [0, from, 1, share]);
 	}
 
 	function draw(scene: Scene) {
@@ -199,6 +202,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
 		resize,
 		setItems,
 		setPage,
+		setBlur,
 		slide,
 		draw,
 		finish: surface.finish,

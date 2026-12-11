@@ -7,7 +7,8 @@ import { resting, step, type Moving } from '../core/spring.ts';
 import type { Button } from './layout.ts';
 import { BAR, JELLY, LENS, LINGER, REST, SPRINGS } from './metrics.ts';
 
-export type Layout = { width: number; buttons: readonly Button[] };
+/** `swell`: how much wider it is under a finger, where that is not the bar's. */
+export type Layout = { width: number; buttons: readonly Button[]; swell?: number };
 
 export type Frame = {
 	/** The bar's scale about its middle, and how far it leans. */
@@ -44,6 +45,7 @@ export function createMotion(
 	onReselect: (index: number) => void = () => {}
 ) {
 	let { width, buttons } = layout;
+	let swell = layout.swell ?? BAR.swell;
 	const last = () => buttons.length - 1;
 	const middle = (index: number) => buttons[index].x + buttons[index].width / 2;
 	/** From one tab's middle to the next, taken over the whole bar. */
@@ -108,7 +110,7 @@ export function createMotion(
 	const lean: Moving = { value: 0, velocity: 0 };
 	from = finger = x.value;
 
-	const scale = () => 1 + (BAR.swell * press.value + BAR.widen * Math.abs(lean.value)) / width;
+	const scale = () => 1 + (swell * press.value + BAR.widen * Math.abs(lean.value)) / width;
 
 	/**
 	 * The tab a point of the bar is on, as UIKit finds it: anywhere on its button, the tab chosen
@@ -235,6 +237,7 @@ export function createMotion(
 		const at = position(x.value);
 		const to = position(target);
 		({ width, buttons } = next);
+		swell = next.swell ?? BAR.swell;
 		chosen = clamp(chosen, 0, last());
 		before = clamp(before, 0, last());
 		x.value = place(clamp(at, 0, last()));

@@ -92,6 +92,24 @@ export const JELLY = {
 };
 
 /**
+ * Apple's glass button (`.buttonStyle(.glass)`), measured as the bar was: a capsule `height`
+ * tall, its label `pad` from each end; the symbol in a box `icon` square, `gap` before the
+ * name; the name at `font` points, its baseline `baseline` below the capsule's middle. Under
+ * a finger the button is `swell` points wider. The name is the glass's ink, and solid.
+ */
+export const BUTTON = {
+	regular: { height: 34 + 1 / 3, pad: 12 },
+	large: { height: 50 + 1 / 3, pad: 20 },
+	icon: 20,
+	gap: 7 + 2 / 3,
+	font: 17,
+	baseline: 6 + 1 / 6,
+	swell: 15.6,
+	/** A button's glass blurs the page less than the bar's (a Gaussian's sigma). */
+	blur: 1.86
+};
+
+/**
  * The lens's optics. The tabs' part is fitted to `tests/reference/rim-line-*.png`, what is
  * behind the lens to `held-*.png`: a lens of four tabs, and the wider one of three.
  */

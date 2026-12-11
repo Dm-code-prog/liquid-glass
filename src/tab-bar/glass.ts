@@ -4,10 +4,10 @@ import { rgb } from '../core/colour.ts';
 import { watchNear } from '../core/near.ts';
 import { watchPage } from '../core/watch.ts';
 import { createEngine, type Counts, type Engine, type Inbound } from './engine.ts';
-import { drawItems, measureNames, type Item } from './items.ts';
+import { drawItems, drawLabel, measureNames, type Icon, type Item } from './items.ts';
 import { arrange, type Button } from './layout.ts';
 import { variantFor } from './look.ts';
-import { BAR, LENS, LOOK, SENSE, type Variant } from './metrics.ts';
+import { BAR, BUTTON, LENS, LOOK, SENSE, type Variant } from './metrics.ts';
 import type { FromWorker, ToWorker } from './worker.ts';
 
 export type GlassOptions = {
@@ -23,6 +23,8 @@ export type GlassOptions = {
 	onReselect: (index: number) => void;
 	onLayout: (buttons: readonly Button[]) => void;
 	worker: boolean;
+	/** A button, not a bar: glass with no lens, and this on it in place of tabs. */
+	button?: () => { label: string; icon?: Icon };
 };
 
 export type Glass = ReturnType<typeof createGlass>;
@@ -271,7 +273,9 @@ export function createGlass(options: GlassOptions) {
 	function stage() {
 		if (canvas) canvas.style.visibility = tabs.length ? '' : 'hidden';
 		if (!box.width || !tabs.length) return;
-		buttons = arrange(box.width, measureNames(tabs, density));
+		buttons = options.button
+			? [{ x: 0, width: box.width }]
+			: arrange(box.width, measureNames(tabs, density));
 		send({
 			type: 'stage',
 			width: box.width + 2 * REACH.side,
@@ -279,7 +283,8 @@ export function createGlass(options: GlassOptions) {
 			dpr: density,
 			bar: [REACH.side, REACH.above, box.width, box.height],
 			buttons,
-			selected: Math.round(place)
+			selected: Math.round(place),
+			...(options.button ? { lens: false, swell: BUTTON.swell, blur: BUTTON.blur } : {})
 		});
 		options.onLayout(buttons);
 		void items();
@@ -296,11 +301,17 @@ export function createGlass(options: GlassOptions) {
 		const scale = density;
 		const larger = scale * LENS.magnify * (1 + BAR.swell / box.width);
 		const made = [0, 1, 2].map(() => document.createElement('canvas'));
-		await Promise.all([
-			drawItems(made[0], tabs, buttons, box.width, scale),
-			drawItems(made[1], tabs, buttons, box.width, scale, true),
-			drawItems(made[2], tabs, buttons, box.width, larger, true, scale)
-		]);
+		const one = options.button?.();
+		if (one) {
+			await Promise.all(
+				made.map((picture) => drawLabel(picture, one.label, one.icon, box.width, box.height, scale))
+			);
+		} else
+			await Promise.all([
+				drawItems(made[0], tabs, buttons, box.width, scale),
+				drawItems(made[1], tabs, buttons, box.width, scale, true),
+				drawItems(made[2], tabs, buttons, box.width, larger, true, scale)
+			]);
 		if (turn !== drawn || destroyed) return;
 		if (worker) {
 			const bitmaps = await Promise.all(made.map((picture) => createImageBitmap(picture)));
@@ -551,13 +562,18 @@ export function createGlass(options: GlassOptions) {
 		if (!on() || !tabs.length || finger !== null || !event.isPrimary || event.button > 0) return;
 		// A click that asks for a new tab or window, or for the browser's menu, is the link's own.
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		if (options.button && host.matches(':disabled')) return;
 		finger = event.pointerId;
 		measure();
-		try {
-			host.setPointerCapture(event.pointerId);
-		} catch {
-			// A pointer that cannot be captured is followed while it is over the bar.
-			host.addEventListener('pointerleave', cancel, { once: true });
+		// A button's click is the browser's own: a pointer let go beside it must not be one.
+		if (options.button) host.addEventListener('pointerleave', cancel, { once: true });
+		else {
+			try {
+				host.setPointerCapture(event.pointerId);
+			} catch {
+				// A pointer that cannot be captured is followed while it is over the bar.
+				host.addEventListener('pointerleave', cancel, { once: true });
+			}
 		}
 		send({ type: 'down', at: along(event) });
 	}
@@ -568,6 +584,15 @@ export function createGlass(options: GlassOptions) {
 		if (event.pointerId !== finger) return;
 		finger = null;
 		lifted = performance.now();
+		if (options.button) {
+			const rect = host.getBoundingClientRect();
+			const beside =
+				event.clientX < rect.left ||
+				event.clientX > rect.right ||
+				event.clientY < rect.top ||
+				event.clientY > rect.bottom;
+			if (beside) return send({ type: 'cancel' });
+		}
 		send({ type: 'up', at: along(event) });
 	}
 	function cancel(event: PointerEvent) {
@@ -579,7 +604,7 @@ export function createGlass(options: GlassOptions) {
 	// picture, or holds its magnifying glass over it. The plain bar answers no
 	// touch, and leaves its links to be tapped.
 	function touch(event: TouchEvent) {
-		if (on() && event.cancelable) event.preventDefault();
+		if (on() && !options.button && event.cancelable) event.preventDefault();
 	}
 	const still = (event: Event) => event.preventDefault();
 
@@ -630,6 +655,15 @@ export function createGlass(options: GlassOptions) {
 			repaint();
 		},
 		repaint,
+		/** Pressed and let go with no pointer: the keyboard's click. */
+		tap() {
+			if (!on() || finger !== null) return;
+			measure();
+			send({ type: 'down', at: box.width / 2 });
+			setTimeout(() => {
+				if (finger === null) send({ type: 'up' });
+			}, 90);
+		},
 		/** Whether a finger on the bar has dealt with the click that follows it. */
 		get handled() {
 			return finger !== null || performance.now() - lifted < ECHO;

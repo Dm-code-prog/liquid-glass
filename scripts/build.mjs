@@ -36,3 +36,4 @@ await copy('dist/tab-bar/glass.js', 'dist/tab-bar/glass.js', (text) =>
 	text.replace("'./worker.ts'", "'./worker.js'")
 );
 await copy('src/svelte/TabBar.svelte', 'dist/svelte/TabBar.svelte', built);
+await copy('src/svelte/Button.svelte', 'dist/svelte/Button.svelte', built);

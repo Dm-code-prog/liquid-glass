@@ -39,3 +39,9 @@ export async function laid(pause = 0) {
 	await wait(pause);
 	mark();
 }
+
+/** A button is on the page and its glass is on, or cannot be: it can be pressed. */
+export async function placed() {
+	while (!document.querySelector('.liquid-glass-button[data-liquid-glass]')) await wait(20);
+	mark();
+}

@@ -54,3 +54,27 @@ for (const [name, file] of [
 		await context.close();
 	});
 }
+
+for (const [name, file] of [
+	['any page', './buttons.html'],
+	['Svelte', './button-svelte.html'],
+	['React', './button-react.html']
+]) {
+	test(`built, the button is glass: ${name}`, async () => {
+		const { page, context, errors } = await open(
+			browser,
+			server.page(new URL(file, import.meta.url))
+		);
+		const seen = await page.evaluate(() => ({
+			glass: document.querySelector('.liquid-glass-button').dataset.liquidGlass,
+			sources: performance
+				.getEntriesByType('resource')
+				.map((entry) => new URL(entry.name).pathname)
+				.filter((path) => path.includes('/src/'))
+		}));
+		assert.equal(seen.glass, 'on');
+		assert.deepEqual(seen.sources, [], 'nothing came from the sources');
+		assert.deepEqual(errors, []);
+		await context.close();
+	});
+}

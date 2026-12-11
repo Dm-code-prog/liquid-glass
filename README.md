@@ -1,8 +1,8 @@
 # Liquid Glass
 
-Apple's Liquid Glass for the web, measured against the real thing. The first
-piece is the iOS 26 tab bar: the glass, the lens that lifts under a finger,
-and the way both move.
+Apple's Liquid Glass for the web, measured against the real thing. The iOS 26
+tab bar: the glass, the lens that lifts under a finger, and the way both
+move. And a [glass button](#button) of the same glass.
 
 ![The bar at rest, lifted under a finger, and dragged between two tabs](docs/finger.webp)
 
@@ -129,6 +129,53 @@ foot. `bottom` moves it up or down: a number of points, or any CSS length.
 Its height is Apple's 62 points, and is not yours to change. Nor is its
 width: with four tabs or more it takes the screen's, and with fewer it is
 only as wide as its tabs need, in the middle, as Apple's is.
+
+## Button
+
+Apple's glass button, in the tab bar's own glass: a name, an icon, and what
+a press does.
+
+```tsx
+import { Button } from '@dmkozloff/liquid-glass/react';
+
+<Button label="Continue" icon="/icons/arrow.svg" onClick={next} />;
+```
+
+```svelte
+<script lang="ts">
+	import { Button } from '@dmkozloff/liquid-glass/svelte';
+</script>
+
+<Button label="Continue" icon="/icons/arrow.svg" onclick={next} />
+```
+
+```ts
+import { createButton } from '@dmkozloff/liquid-glass';
+
+const button = createButton(document.querySelector('button')!, {
+	label: 'Continue',
+	icon: '/icons/arrow.svg',
+	onClick: next
+});
+```
+
+It is a real `<button>`, as wide as its name, wherever you put it: the
+keyboard presses it, `disabled` works, and anything else you give a component
+(`class`, `style`, `aria-label`) is passed on. Under a finger it swells and
+lights up, as Apple's does. Without a name it is a circle round its icon:
+give it an `aria-label`.
+
+| Option     | What it is                                                               |
+| ---------- | ------------------------------------------------------------------------ |
+| `label`    | The button's name.                                                       |
+| `icon`     | A picture's address, as a tab's: only its shape is used.                 |
+| `onClick`  | The button was pressed. In Svelte, `onclick`.                            |
+| `size`     | `'large'` is Apple's large button, 50 points tall. 34 when not given.    |
+| `scheme`   | `'light'`, `'dark'` or `'auto'`, as the bar's.                           |
+| `backdrop` | What lies under the button, as the bar's. The whole page when not given. |
+| `worker`   | `false` draws on the page instead of in a worker. Read once.             |
+
+Its height is Apple's and not yours to change; its width is, with CSS.
 
 ## How close it is
 
